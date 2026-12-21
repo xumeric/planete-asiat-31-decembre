@@ -47,3 +47,11 @@
 - Pendant l'attribution, les tables occupées restent lisibles (nom agrandi en vue éloignée, bulle au survol).
 - Rendu plus réaliste : chaises à dossier, ombres, sol carrelé, mobilier ton bois, buffet garni. Couleurs à ajuster sur photos.
 - Filtres « Tél. à vérifier » et « Pas arrivés », compte à rebours avant l'événement.
+
+## Phase 4 : photos et vidéos de la salle
+
+- Matières reprises des photos : sol cuivré moucheté, tables en marbre blanc, chaises noires, banquettes bordeaux, buffets en granit noir, colonnes en mosaïque dorée.
+- Les séparations entre tables sont des jardinières (nouveau type d'élément), plus des cloisons.
+- Le buffet unique du schéma devient trois îlots ovales, une colonne traversant le plus grand. Emplacements estimés, à ajuster sur place.
+- Les plaques murales lisibles (49, 53, 54) confirment la numérotation des grandes tables.
+- Les photos ne sont ni dans ce dépôt ni dans la page.

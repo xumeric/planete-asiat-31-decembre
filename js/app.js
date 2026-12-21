@@ -21,7 +21,7 @@ function contenu(S,{image}={}){
   S.T.forEach(t=>t.g&&parG.set(t.g,[...(parG.get(t.g)||[]),t]));
   const deja=new Set,memes=new Set;S.actives.forEach(x=>deja.has(x.nom)?memes.add(x.nom):deja.add(x.nom)); // homonymes : on ajoute l'initiale
   const ordre={zone:0,porte:1,cloison:2,pilier:2};
-  const E=S.O.filter(o=>o.k!=='table'&&o.k!=='salle').sort((a,b)=>(ordre[a.k]??3)-(ordre[b.k]??3)).map(o=>dessinElement(o,(chev.has(o.id)?'chev ':'')+(!image&&sel.includes(o.id)?'sel':''))).join('');
+  const rang=o=>o.k==='pilier'&&o.f==='rond'?4:ordre[o.k]??3,E=S.O.filter(o=>o.k!=='table'&&o.k!=='salle').sort((a,b)=>rang(a)-rang(b)).map(o=>dessinElement(o,(chev.has(o.id)?'chev ':'')+(!image&&sel.includes(o.id)?'sel':''))).join('');
   const T=S.T.map(t=>{
     const l=S.sur.get(t.id),cls=[statutDe(l)],n=l.reduce((a,x)=>a+x.pers,0);
     if(!image){
@@ -380,7 +380,7 @@ document.addEventListener('click',e=>{
   if(d.mode){mode=d.mode;selR=null;choix=null;sel=[];outil='select';tableau=false;vue='plan';rendre(true)}
   if(d.vue){vue=d.vue;rendre(true)}if(d.outil){outil=outil==='numero'&&d.outil==='numero'?'select':d.outil;if(outil==='numero'){sel=[];dernierNum=null}rendre(true)}
   if(d.modele){const[,w,h,s,f]=MODELES[+d.modele];ajouter({k:'table',w,h,s,f})}
-  if(d.type){const[n,w,h]=TYPES[d.type];ajouter({k:d.type,n:['cloison','pilier','banquette','porte'].includes(d.type)?'':n,w,h,f:'rect'})}
+  if(d.type){const[n,w,h]=TYPES[d.type];ajouter({k:d.type,n:['cloison','pilier','banquette','porte','jardiniere'].includes(d.type)?'':n,w,h,f:'rect'})}
   if(d.ev&&d.ev!==ev){if(enCours||fileAttente.length)return surMessage('Enregistrement en cours, réessaie dans un instant.');ouvrir(d.ev)}
 });
 $('menu-tables').innerHTML=MODELES.map((m,i)=>`<button data-modele="${i}">${m[0]}<small>${m[1]} × ${m[2]} cm</small></button>`).join('');

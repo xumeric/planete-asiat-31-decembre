@@ -26,7 +26,7 @@ async function exporterExcel(){
 }
 
 /* Plan au format A4, couleurs d'impression */
-const ENCRE={fond:'#ffffff',sol:'#ffffff',mur:'#2b3238',trait:'#39424a',chaise:'#ffffff','chaise-t':'#8a949c',dossier:'#b3bac0',fin:'#aeb6bc',meuble:'#f1f3f4',texte:'#1a2026',libre:'#ffffff','libre-t':'#39424a','libre-x':'#1a2026',res:'#253a4b','res-x':'#ffffff',att:'#f2b84b','att-x':'#2a1c00',arr:'#1c7d5f','arr-x':'#ffffff',alerte:'#c8321f',sel:'#1769ff'};
+const ENCRE={fond:'#ffffff',sol:'#ffffff',mur:'#2b3238',trait:'#39424a',chaise:'#ffffff','chaise-t':'#8a949c',dossier:'#b3bac0',granit:'#3d444b','granit-x':'#ffffff',inox:'#e6e9eb',or:'#dcc88e','or-t':'#8b6c1c',banq:'#e6d6d8','banq-t':'#96787c',bois:'#e2cfba',vert:'#9cc5a4',fin:'#aeb6bc',meuble:'#f1f3f4',texte:'#1a2026',libre:'#ffffff','libre-t':'#39424a','libre-x':'#1a2026',res:'#253a4b','res-x':'#ffffff',att:'#f2b84b','att-x':'#2a1c00',arr:'#1c7d5f','arr-x':'#ffffff',alerte:'#c8321f',sel:'#1769ff'};
 const cssPlan=()=>document.getElementById('css-plan').textContent.replace(/var\(--p-([\w-]+)\)/g,(_,k)=>ENCRE[k]);
 async function planEnImage(L=2480){
   const S=salle(),s=S.O.find(o=>o.k==='salle'),A=L/2480,H=Math.round(3508*A),z=(2480-2*130)/s.w,k=Math.min(z,(3508-560)/(s.h+90)),dx=(2480-s.w*k)/2;
