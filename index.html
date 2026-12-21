@@ -3,512 +3,71 @@
 <head>
 <meta charset="utf-8">
 <title>Plan de salle 31 décembre</title>
-<meta name="claude:search" content="Plan de salle interactif d'un restaurant pour la soirée du 31 décembre. L'équipe voit la salle vue de dessus avec ses tables numérotées, la liste des réservations à côté comme dans un tableur, ajoute des groupes, cherche un nom et choisit la table de chacun. Import et export Excel, plan modifiable. Autres noms : plan de table, seating chart, gestion des réservations.">
+<meta name="claude:search" content="Logiciel de gestion de salle et de réservations pour un restaurant. Plan technique 2D interactif au centre, liste des réservations par priorité à gauche, panneau de propriétés à droite. On attribue les tables, on déplace, assemble, aligne et redimensionne le mobilier, on exporte en PDF, image ou Excel. Plusieurs événements. Autres noms : plan de table, seating chart, floor plan editor.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
-<style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#12191e);--ink:light-dark(#17252f,#e9eef1);--mut:light-dark(#56666f,#a3b1b9);--line:light-dark(#d3dde2,#33424b);
---navy:light-dark(#1f3a4d,#0b2130);--pale:light-dark(#e4eef2,#1d2a32);--jaune:light-dark(#fff3d6,#3b3218);--jaune-l:light-dark(#e2c67f,#7d692f);
---act:light-dark(#0f6e8c,#63bdd8);--act-ink:light-dark(#ffffff,#08202a);
---sol:light-dark(#e9e6df,#273037);--mur:light-dark(#8b8a85,#5f6c74);--meuble:light-dark(#ffffff,#36424a);--trait:light-dark(#4b4f52,#93a1a9);--chaise:light-dark(#a9a59b,#56636b);--banq:light-dark(#c9a29a,#7b5650);
---libre:light-dark(#c9ead6,#1f5a3b);--libre-b:light-dark(#2c8a57,#53b981);--libre-i:light-dark(#0e4a2a,#dcf6e7);
---res:#c9302c;--res-i:#ffffff;--att:#f0a02e;--att-i:#2c1a00;--arr:#1d5fa6;--arr-i:#ffffff;--vise:light-dark(#0b2a3b,#ffffff)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-button,input,select,textarea{font:inherit;color:inherit}
-button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:600;cursor:pointer;white-space:nowrap}
-button:hover{border-color:var(--act)}button.p{background:var(--act);border-color:var(--act);color:var(--act-ink)}button.d{color:light-dark(#b3231f,#ff9c97)}
-button[aria-pressed=true]{background:var(--navy);border-color:light-dark(#1f3a4d,#63bdd8);color:#fff}
-:focus-visible{outline:3px solid var(--act);outline-offset:2px}
-input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-header{background:var(--navy);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;--claude-color:#fff}
-h1{font:700 24px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0}
-#stats{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0 auto 0 0;font-size:15px}#stats b{font-size:18px}
-.tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
-.tools input[type=search]{flex:1 1 220px;width:auto}
-#tabs{display:none}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(400px,1fr);min-height:0}
-#plan{position:relative;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
-#vue{flex:1;overflow:auto;overscroll-behavior:contain;background:var(--sol);touch-action:pan-x pan-y;min-height:0}
-#vue svg{display:block;margin:0 auto}
-#barre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 16px;border-bottom:1px solid var(--line)}#zoom{display:flex;gap:6px}#zoom button{min-width:44px}
-#info{border-top:1px solid var(--line);padding:12px 16px;background:var(--bg);max-height:46%;overflow:auto}
-#info h2{font-size:19px;line-height:1.2;margin:0 0 4px}#info p{margin:0 0 8px}#info:empty{display:none}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.mut{color:var(--mut)}.warn{background:var(--jaune);border:1px solid var(--jaune-l);border-radius:8px;padding:6px 10px}
-.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.leg i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
-#liste{display:flex;flex-direction:column;min-height:0}
-#filtres{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px}
-#alertes{margin:0 12px 10px;font-size:15px}#alertes:empty{display:none}#alertes ul{margin:4px 0 0;padding-left:20px}
-#defile{flex:1;overflow:auto;min-height:0}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{position:sticky;top:0;z-index:1;background:var(--navy);padding:0;text-align:left}
-th button{width:100%;border:0;border-radius:0;background:none;color:#fff;padding:0 8px;text-align:left;font-size:14px}
-td{padding:4px 8px;border-bottom:1px solid var(--line);overflow-wrap:break-word}
-tbody tr{cursor:pointer}tbody tr:nth-child(even){background:light-dark(#f2f6f8,#172127)}tbody tr:hover{background:var(--pale)}
-tbody tr.on{background:var(--pale);box-shadow:inset 0 0 0 2px var(--act)}
-td.n{text-align:right;font-variant-numeric:tabular-nums}td small{display:block;color:var(--mut)}
-td.tb{background:var(--jaune);width:92px;padding:3px}td.tb input{min-height:38px;padding:4px 6px;border-color:transparent;background:transparent;font-weight:700;text-align:center}td.tb input:hover{border-color:var(--jaune-l)}
-dialog{border:0;border-radius:12px;padding:20px;width:min(520px,calc(100vw - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 12px 50px #0007}
-dialog::backdrop{background:#0008}dialog h2{margin:0 0 12px;font-size:22px}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g .w{grid-column:1/-1}label{display:block;font-size:14px;font-weight:600}label input,label select,label textarea{margin-top:3px;font-size:16px;font-weight:400}
-dialog .row{margin-top:16px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:10px;padding:8px 8px 8px 16px;box-shadow:0 4px 20px #0006;max-width:calc(100vw - 24px)}#toast[hidden]{display:none}
-#toast button{background:#fff;color:#1f3a4d}
-@media(max-width:859px){
-#tabs{display:flex;padding:0 16px 10px;gap:8px}#tabs button{flex:1}
-main{grid-template-columns:minmax(0,1fr)}#plan{border:0}main[data-v=plan] #liste,main[data-v=liste] #plan{display:none}
-.tools{border:0;gap:6px;padding:8px 16px;overflow-x:auto;flex-wrap:nowrap;flex:none}.tools button{padding:0 12px;font-size:15px;flex:none}.tools input[type=search]{flex:0 0 min(240px,56vw)}#barre{padding:6px 12px}.leg{font-size:13px;gap:2px 10px;flex:1}.leg i{margin-right:4px}#info{max-height:55%;padding:10px 16px}td{padding:4px 6px}th button{padding:0 6px;font-size:13px}td.tb{width:74px}h1{font-size:21px}#stats{gap:0 12px;font-size:14px}#stats b{font-size:16px}}
-</style>
-<style id="plancss">
-.t{cursor:pointer}.t text{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;text-anchor:middle;pointer-events:none}
-.t .no{font-weight:700;font-size:7.8px}.t .nm{font-weight:600}
-.ch{fill:var(--chaise)}.bq{fill:var(--banq)}
-.c{stroke-width:1;fill:var(--libre);stroke:var(--libre-b)}.t text{fill:var(--libre-i)}
-.reserve .c{fill:var(--res);stroke:var(--res)}.reserve text{fill:var(--res-i)}
-.attente .c{fill:var(--att);stroke:var(--att)}.attente text{fill:var(--att-i)}
-.arrive .c{fill:var(--arr);stroke:var(--arr)}.arrive text{fill:var(--arr-i)}
-.off{opacity:.28}.sel .c{stroke:var(--vise);stroke-width:2.6}.ideal .c{stroke-width:2.4;stroke-dasharray:4 2}
-.mur{fill:var(--mur)}.meuble{fill:var(--meuble);stroke:var(--trait);stroke-width:1.4}.lieu{fill:var(--trait);font:600 11px "Barlow Condensed","Arial Narrow",Arial,sans-serif;text-anchor:middle}
-.petit .nm{display:none}.petit .no{font-size:13px}.petit .no.haut{transform:translateY(5.5px)}
-.edit .t{touch-action:none;cursor:move}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+<style id="css-plan">
+.plan text{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;text-anchor:middle;pointer-events:none;fill:var(--p-texte)}
+.mur{fill:var(--p-mur)}.sol{fill:var(--p-sol)}
+.ch{fill:var(--p-chaise);stroke:var(--p-chaise-t);stroke-width:2}.bq{fill:var(--p-meuble);stroke:var(--p-chaise-t);stroke-width:2}.bl{fill:none;stroke:var(--p-chaise-t);stroke-width:1.5}
+.t .c{fill:var(--p-libre);stroke:var(--p-libre-t);stroke-width:3}.t text{fill:var(--p-libre-x)}
+.t .no{font-size:24px;font-weight:700}.t .nm{font-weight:600}.t .pp{font-size:15px;font-weight:500}
+.reserve .c{fill:var(--p-res);stroke:var(--p-res)}.reserve text{fill:var(--p-res-x)}.attente .c{fill:var(--p-att);stroke:var(--p-att)}.attente text{fill:var(--p-att-x)}.arrive .c{fill:var(--p-arr);stroke:var(--p-arr)}.arrive text{fill:var(--p-arr-x)}
+.reserve .no,.attente .no,.arrive .no{font-size:18px}
+.al circle{fill:var(--p-alerte);stroke:var(--p-sol);stroke-width:2}.al text{fill:#fff;font-size:18px;font-weight:700}
+.asm{fill:var(--p-sol);stroke:var(--p-trait);stroke-width:2;stroke-dasharray:8 5}
+.e .c{fill:var(--p-meuble);stroke:var(--p-trait);stroke-width:3}.e text{font-weight:600}.cloison .c,.pilier .c{fill:var(--p-mur);stroke:none}.fin{fill:none;stroke:var(--p-fin);stroke-width:2}
+.zone .c{fill:none;stroke-dasharray:10 7;stroke:var(--p-fin)}.baie{fill:var(--p-sol)}.vant{fill:none;stroke:var(--p-trait);stroke-width:5}.arc{fill:none;stroke:var(--p-fin);stroke-width:2;stroke-dasharray:6 4}.zone-clic{fill:transparent}
+.ech path{fill:none;stroke:var(--p-trait);stroke-width:2.5}.ech text{font-size:22px}.ech .dr{text-anchor:end}
 </style>
 </head>
-<body>
+<body class="m-service v-plan">
 <header>
-  <h1>Planète Asiat, 31 décembre</h1>
-  <div id="stats" aria-live="polite">Chargement des réservations…</div>
+  <strong class="marque">Planète Asiat</strong>
+  <details class="menu ev"><summary><span id="ev-nom">Réveillon du 31 décembre 2026</span></summary><div id="menu-ev"></div></details>
+  <div class="seg" role="group" aria-label="Mode"><button data-mode="service" aria-pressed="true">Réservations</button><button data-mode="plan" aria-pressed="false">Modifier le plan</button></div>
+  <p id="resume" aria-live="polite"></p>
+  <span id="etat" role="status">Chargement…</span>
+  <div class="paire"><button id="b-annuler" class="ic" data-i="annuler" aria-label="Annuler" title="Annuler"></button><button id="b-retablir" class="ic" data-i="retablir" aria-label="Rétablir" title="Rétablir"></button></div>
+  <details class="menu droite"><summary class="btn" data-i="export">Exporter</summary><div><button id="x-pdf">PDF à imprimer<small>Plan A4 et liste</small></button><button id="x-png">Image du plan<small>PNG</small></button><button id="x-xls">Liste Excel<small>Réservations et tables</small></button><hr><button id="x-imp">Importer une liste<small>Excel ou CSV</small></button></div></details>
   <claude-people></claude-people><claude-share></claude-share>
+  <input type="file" id="fichier" accept=".xlsx,.csv" aria-label="Fichier à importer" hidden>
 </header>
-<div class="tools">
-  <input type="search" id="q" placeholder="Chercher un nom, un téléphone, une table" aria-label="Chercher">
-  <button class="p" id="b-add">Ajouter une réservation</button>
-  <button id="b-edit" aria-pressed="false">Modifier le plan</button>
-  <button id="b-xls">Exporter Excel</button>
-  <button id="b-imp">Importer Excel</button>
-  <button id="b-png">Image du plan</button>
-  <input type="file" id="fichier" accept=".xlsx,.csv" hidden>
-</div>
-<div id="tabs"><button data-v="plan" aria-pressed="true">Plan</button><button data-v="liste" aria-pressed="false">Liste</button></div>
-<main data-v="plan">
-  <section id="plan" aria-label="Plan de la salle">
-    <div id="barre"><div class="leg"><span><i style="background:var(--libre);border:1px solid var(--libre-b)"></i>Libre</span><span><i style="background:var(--res)"></i>Réservée</span><span><i style="background:var(--att)"></i>À confirmer</span><span><i style="background:var(--arr)"></i>Arrivés</span></div>
-    <div id="zoom"><button id="z-" aria-label="Réduire">−</button><button id="z+" aria-label="Agrandir">+</button><button id="z0">Tout voir</button></div></div>
-    <div id="vue"></div>
-    <div id="info" aria-live="polite"></div>
-  </section>
-  <section id="liste" aria-label="Liste des réservations">
+<main>
+  <aside id="gauche" aria-label="Réservations">
+    <div class="haut"><label class="cherche" data-i="chercher"><input type="search" id="q" placeholder="Rechercher" aria-label="Chercher une réservation"></label><button id="b-ajout" class="p" data-i="plus">Ajouter</button></div>
     <div id="filtres"></div>
-    <div id="alertes"></div>
-    <div id="defile"><table><thead><tr id="tetes"></tr></thead><tbody id="corps"></tbody></table></div>
+    <div class="sous"><label>Trier par <select id="tri"><option value="prio">ordre de réservation</option><option value="nom">nom</option><option value="pers">taille du groupe</option><option value="table">table</option></select></label><button id="b-tableau" class="ic" data-i="tableau" aria-label="Vue tableau" title="Vue tableau"></button></div>
+    <div class="defile"><table id="table-r"><thead><tr><th>N°</th><th>Groupe</th><th class="large">Téléphone</th><th>Pers.</th><th>Table</th><th class="large">Statut</th><th class="large">Remarque</th></tr></thead><tbody id="corps"></tbody></table></div>
+  </aside>
+  <section id="centre" aria-label="Plan de la salle">
+    <div id="outils" role="toolbar" aria-label="Outils du plan">
+      <div class="paire"><button data-outil="select" class="ic" data-i="select" aria-label="Sélectionner" title="Sélectionner et déplacer"></button><button data-outil="multi" class="ic" data-i="multi" aria-label="Zone" title="Sélectionner plusieurs objets"></button><button data-outil="main" class="ic" data-i="main" aria-label="Main" title="Se déplacer sur le plan"></button></div>
+      <details class="menu"><summary class="btn" data-i="plus">Table</summary><div id="menu-tables"></div></details>
+      <details class="menu"><summary class="btn" data-i="plus">Élément</summary><div id="menu-elements"></div></details>
+      <div class="paire"><button id="b-dup" class="ic" data-i="copier" data-besoin="1" aria-label="Dupliquer" title="Dupliquer (Ctrl D)"></button><button id="b-tour" class="ic" data-i="tourner" data-besoin="1" aria-label="Pivoter" title="Pivoter de 90° (R)"></button><button id="b-asm" class="ic" data-i="assembler" data-besoin="2" aria-label="Assembler" title="Assembler les tables"></button><button id="b-sep" class="ic" data-i="separer" data-besoin="2" aria-label="Séparer" title="Séparer les tables"></button><button id="b-sup" class="ic" data-i="poubelle" data-besoin="1" aria-label="Supprimer" title="Supprimer"></button></div>
+    </div>
+    <div id="legende"><span class="l1">Libre</span><span class="l2">Réservée</span><span class="l3">À confirmer</span><span class="l4">Arrivés</span></div>
+    <svg id="plan" role="group" aria-label="Plan interactif"><defs><pattern id="g1" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none"/></pattern></defs><g id="monde"></g></svg>
+    <div id="zoom"><button id="z-moins" aria-label="Réduire">−</button><button id="z-pc" title="Ajuster à la largeur">100 %</button><button id="z-plus" aria-label="Agrandir">+</button><button id="z-tout" class="ic" data-i="agrandir" aria-label="Voir toute la salle" title="Voir toute la salle"></button></div>
   </section>
+  <aside id="props" aria-label="Propriétés"></aside>
 </main>
-<dialog id="fiche" aria-labelledby="f-titre"><form id="form" method="dialog">
-  <h2 id="f-titre">Nouvelle réservation</h2>
+<nav id="onglets"><button data-vue="plan">Plan</button><button data-vue="liste">Réservations<span id="b-liste-n"></span></button></nav>
+
+<dialog id="fiche" aria-labelledby="f-titre"><form id="form" method="dialog"><h2 id="f-titre">Nouvelle réservation</h2>
   <div class="g">
-    <label>Nom<input id="f-nom" required autocomplete="off"></label>
-    <label>Prénom<input id="f-prenom" autocomplete="off"></label>
-    <label>Personnes<input id="f-pers" type="number" inputmode="numeric" min="1" max="200" required></label>
-    <label>Table(s), si déjà choisie<input id="f-tables" placeholder="ex. 53 + 54" autocomplete="off"></label>
-    <label>Téléphone<input id="f-tel" type="tel" autocomplete="off"></label>
-    <label>Statut<select id="f-statut"><option value="ok">Réservée</option><option value="attente">À confirmer</option></select></label>
-    <label class="w">Remarque<textarea id="f-note" rows="2" placeholder="Allergie, enfants, anniversaire, près du DJ…"></textarea></label>
-  </div>
-  <p id="f-err" class="warn" hidden></p>
-  <div class="row"><button class="p" id="f-ok">Enregistrer</button><button type="button" id="f-non">Annuler</button><button type="button" class="d" id="f-sup">Supprimer</button></div>
-</form></dialog>
-<dialog id="imp" aria-labelledby="i-titre"><h2 id="i-titre">Importer la liste</h2><div id="i-txt"></div><div class="row"><button class="p" id="i-ok">Importer</button><button id="i-non">Annuler</button></div></dialog>
-<div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
-
-<script>
-{
-const $=i=>document.getElementById(i), h=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-
-/* ---------- La salle, relevée sur le plan Canva ----------
-   Unités du plan ; largeur étirée x1,3 pour la lisibilité des noms.
-   [numéro, centre x, centre y, largeur, hauteur, forme, places]
-   b = banquettes, h = horizontale, v = verticale, r = ronde, p = ronde + longue */
-const W=479,H=623;
-const BASE=[
-['1',17.5,24.3,35,16,'b',4],['2',17.5,58.9,35,16,'b',4],['3',17.5,92.7,35,16,'b',4],['4',17.5,127.3,35,16,'b',4],['5',17.5,161.8,35,16,'b',4],['6',17.5,196.4,35,16,'b',4],
-['14',62.5,20.5,33,16,'h',2],['13',62.5,51.3,33,16,'h',2],['12',62.5,81.6,33,16,'h',2],['11',62.5,112.4,33,16,'h',2],['10B',62.5,144.4,33,16,'h',2],['10',62.5,175.6,33,16,'h',2],['9',62.5,208,33,16,'h',2],
-['16B',103,92,32,16,'h',2],['15C',103,132.3,32,16,'h',2],['15B',103,170.4,32,16,'h',2],['16',140.2,102.8,35,16,'b',4],['15',140.2,145.6,35,16,'b',4],
-['19',194.8,100.7,34,17,'h',4],['18',194.8,139,34,17,'h',4],['17',194.8,174.9,34,17,'h',4],
-['23',236.5,99.8,33,17,'h',2],['22',236.5,140.1,33,17,'h',2],['21',236.5,176.1,33,17,'h',2],
-['27',272,100.1,34,17,'h',4],['26',272,138.3,34,17,'h',4],['25',272,174.3,34,17,'h',4],
-['31',311,99.1,28,17,'h',2],['30',311,139.4,28,17,'h',2],['29',313.5,174.7,34,17,'h',4],['31B',350,98.2,30,17,'h',2],['30B',342,139.4,30,17,'h',2],
-['20',186,13,28,26,'v',4],['24',250.8,21.5,28,43,'v',6],['28',313.3,21.5,28,43,'v',6],
-['32A',387,26,34,34,'r',6],['32',413.5,71.2,34,34,'r',6],['33',442.6,141.2,34,34,'r',6],['8',69.5,281.8,34,34,'r',6],['7',29.3,239.4,55,16,'h',6],
-['34',450.7,219.1,55,16,'h',6],['35',450.7,255,55,16,'h',6],['36',450.7,289,55,16,'h',6],['37',450.7,324.3,55,16,'h',6],['38',450.7,362.4,55,16,'h',6],
-['43',352.5,249.6,34,17,'h',4],['44',352.5,286.1,34,17,'h',4],['45',352.5,322.3,34,17,'h',4],['46',352.5,360,34,17,'h',4],['41',393.5,287,32,16,'h',2],['39',393.5,359.4,32,16,'h',2],
-['47',404.5,412.5,148,16,'p',30],['49',406.8,455.4,143,16,'h',16],['51',414.7,490.7,127.5,16,'h',14],['52',414.7,525.4,127.5,16,'h',14],['53',435.3,562.5,86.3,16,'h',10],['54',435.3,597.5,86.3,16,'h',10]
-].map(([num,x,y,w,ht,k,s])=>({id:'t'+num,num,x,y,w,h:ht,k,s}));
-const mur=(x,y,w,ht)=>`<rect class="mur" x="${x}" y="${y}" width="${w}" height="${ht}"/>`;
-const DECOR=mur(80.3,0,5.7,221)+mur(73,91,8,10)+mur(86,65,71.5,4.3)+
- [87,125,162].map(y=>mur(212.8,y,5.2,27.5)).join('')+[86.4,124.5,161.2].map(y=>mur(290,y,5.2,27.5)).join('')+[238,273.3,308.5,346.1].map(y=>mur(371,y,5.2,27.5)).join('')+
- `<path class="meuble" d="M86 .7H134V22A24 24 0 0 1 86 22Z"/><text class="lieu" x="110" y="24">Porte</text>
- <circle class="meuble" cx="210.6" cy="267" r="50"/><text class="lieu" x="210.6" y="271" style="font-size:16px">Buffet</text>
- <rect class="meuble" x="1" y="417.5" width="126" height="20.7" rx="3"/><text class="lieu" x="64" y="432">Work</text>
- <rect class="meuble" x="157" y="418.8" width="128" height="20.7" rx="3"/><text class="lieu" x="221" y="433">Bar</text>
- <rect class="meuble" x="201.5" y="480" width="28" height="97.5" rx="3"/><text class="lieu" x="215.5" y="533">DJ</text>`;
-
-/* ---------- État ---------- */
-let db=null, dl=null, pret=false, okR=false, okT=false, enRetard=false;
-let R=new Map(), M=new Map();          // réservations, modifications du plan
-let sel=null, choix=[], edit=false, q='', filtre='tout', tri={k:'prio',s:1}, zoom=1, vueAuto=true, annuler=null, ficheId=null, importe=null;
-
-const tables=()=>{const net=v=>Object.fromEntries(Object.entries(v||{}).filter(([,x])=>x!=null)),o=BASE.map(b=>({...b,...net(M.get(b.id))}));for(const[id,v]of M)if(!BASE.some(b=>b.id===id))o.push({...v,id});return o.filter(t=>!t.off&&t.num!=null)};
-const cle=n=>{const m=/^(\d*)(.*)$/.exec(String(n));return (m[1]||'9999').padStart(5,'0')+m[2]};
-const parNum=(a,b)=>cle(a.num)<cle(b.num)?-1:1;
-const nomT=(ids,T)=>ids.map(i=>T.find(t=>t.id===i)).filter(Boolean).sort(parNum).map(t=>t.num).join(' + ');
-const resas=()=>[...R].map(([id,v])=>({...v,id,pers:+v.pers||0,tables:Array.isArray(v.tables)?v.tables:[]}));
-const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
-const titre=r=>[r.nom,r.prenom].filter(Boolean).join(' ');
-
-function calcul(){
-  const T=tables(), L=resas(), ex=new Set(T.map(t=>t.id)), sur=new Map(T.map(t=>[t.id,[]]));
-  for(const r of L){r.tables=r.tables.filter(i=>ex.has(i));r.tables.forEach(i=>sur.get(i).push(r))}
-  // Alerte : on compare personnes et places par ensemble de tables reliées entre elles
-  const vu=new Set, al=[];
-  for(const r of L){if(!r.tables.length||vu.has(r.id))continue;
-    const g=new Set([r]),ts=new Set;for(const x of g){vu.add(x.id);for(const i of x.tables){ts.add(i);sur.get(i).forEach(y=>g.add(y))}}
-    const p=[...g].reduce((a,x)=>a+x.pers,0),s=T.filter(t=>ts.has(t.id)).reduce((a,t)=>a+t.s,0);
-    if(p>s)al.push(`Table ${nomT([...ts],T)} (${[...g].map(x=>x.nom).join(', ')}) : ${p} personnes pour ${s} places, prévoir ${pl(p-s,'chaise')} en plus`);
-  }
-  return {T,L,sur,al};
-}
-const etat=l=>!l.length?'libre':l.some(r=>r.statut==='attente')?'attente':l.every(r=>r.arrive)?'arrive':'reserve';
-const trouve=(r,T)=>{const n=norm(q);if(!n)return true;return norm([r.nom,r.prenom,r.nom,r.note].join(' ')).includes(n)||(n.replace(/\D/g,'').length>3&&String(r.tel||'').replace(/\D/g,'').includes(n.replace(/\D/g,'')))||r.tables.some(i=>norm(T.find(t=>t.id===i)?.num)===n.replace(/^table\s*/,''))};
-
-/* ---------- Dessin ---------- */
-function chaises(t){
-  const c=(x,y,w,ht)=>`<rect class="ch" x="${(x-w/2).toFixed(1)}" y="${(y-ht/2).toFixed(1)}" width="${w.toFixed(1)}" height="${ht.toFixed(1)}" rx="1.8"/>`;
-  const rang=(n,a,b,f)=>Array.from({length:n},(_,i)=>f(a+(b-a)*(i+.5)/n,Math.max(2,Math.min(8,(b-a)/n-1.6)))).join('');
-  const{w,h:ht,s,k}=t;
-  if(k==='b')return [-1,1].map(d=>`<rect class="bq" x="${-w/2}" y="${d<0?-ht/2-8:ht/2}" width="${w}" height="8" rx="2.5"/>`).join('');
-  if(k==='r')return Array.from({length:s},(_,i)=>{const a=i/s*6.2832-1.5708;return c(Math.cos(a)*(w/2+3),Math.sin(a)*(w/2+3),6.5,6.5)}).join('');
-  if(k==='v')return rang(Math.ceil(s/2),-ht/2,ht/2,(y,l)=>c(-w/2-3,y,5.5,l))+rang(Math.floor(s/2),-ht/2,ht/2,(y,l)=>c(w/2+3,y,5.5,l));
-  if(k==='p'){const n=Math.min(6,s),x0=-w/2+17;return Array.from({length:n},(_,i)=>{const a=1.15+i*(3.98/Math.max(1,n-1));return c(x0+Math.cos(a)*20,Math.sin(a)*20,6.5,6.5)}).join('')+rang(Math.ceil((s-n)/2),x0+17,w/2,(x,l)=>c(x,-ht/2-3,l,5.5))+rang(Math.floor((s-n)/2),x0+17,w/2,(x,l)=>c(x,ht/2+3,l,5.5))}
-  return rang(Math.ceil(s/2),-w/2,w/2,(x,l)=>c(x,-ht/2-3,l,5.5))+rang(Math.floor(s/2),-w/2,w/2,(x,l)=>c(x,ht/2+3,l,5.5));
-}
-function dessin({T,sur},image){
-  const r=sel?.b&&R.has(sel.b)&&!edit?resas().find(x=>x.id===sel.b):null, place=r&&sel.placer;
-  const libres=T.filter(t=>!sur.get(t.id).length), assez=place?libres.filter(t=>t.s>=r.pers):[], mini=Math.min(...assez.map(t=>t.s));
-  return T.map(t=>{
-    const l=sur.get(t.id), e=etat(l), p=l.reduce((a,x)=>a+x.pers,0), c=['t',e];
-    if(!image){
-      if(place){if(choix.includes(t.id))c.push('sel');else if(l.length||(assez.length&&t.s<r.pers))c.push('off');else if(t.s===mini)c.push('ideal')}
-      else if(sel?.t===t.id||r?.tables.includes(t.id))c.push('sel');
-      else if(q&&!l.some(x=>trouve(x,T))&&norm(t.num)!==norm(q))c.push('off');
-    }
-    const lg=t.w-(t.k==='r'?5:3), nm=l.length?l.map(x=>x.nom).join(' / ')+' '+l.map(x=>x.pers).join('+'):`${t.s} pl.`;
-    const fs=Math.max(3.6,Math.min(t.w>80?8.4:7.2,lg/(nm.length*.44))), force=nm.length*fs*.46>lg||(image&&nm.length*fs*.5>lg);
-    const corps=t.k==='r'?`<circle class="c" r="${t.w/2}"/>`:t.k==='p'?`<path class="c" d="M${-t.w/2+32} ${-t.h/2}H${t.w/2}V${t.h/2}H${-t.w/2+32}A17 17 0 1 1 ${-t.w/2+32} ${-t.h/2}Z"/>`:`<rect class="c" x="${-t.w/2}" y="${-t.h/2}" width="${t.w}" height="${t.h}" rx="${t.k==='b'?7:2.5}"/>`;
-    const lab=`Table ${t.num}, ${pl(t.s,'place')}, ${l.length?l.map(titre).join(', ')+', '+pl(p,'personne'):'libre'}`;
-    return `<g class="${c.join(' ')}" data-t="${h(t.id)}" transform="translate(${t.x} ${t.y})" tabindex="0" role="button" aria-label="${h(lab)}">${chaises(t)}${corps}<text class="no haut" y="-1.3">${e==='arrive'?'✓ ':''}${h(t.num)}</text><text class="nm" y="${(fs*.36+3.8).toFixed(1)}" font-size="${fs.toFixed(2)}"${force?` textLength="${lg.toFixed(1)}" lengthAdjust="spacingAndGlyphs"`:''}>${h(nm)}</text></g>`;
-  }).join('');
-}
-function peindrePlan(c){
-  const v=$('vue');let s=v.firstElementChild;
-  if(!s){v.innerHTML=`<svg viewBox="-9 -9 ${W+18} ${H+18}" xmlns="http://www.w3.org/2000/svg"><g>${DECOR}</g><g id="tt"></g></svg>`;s=v.firstElementChild}
-  const f=document.activeElement?.closest?.('[data-t]')?.dataset.t;
-  $('tt').innerHTML=okT&&okR?dessin(c):'';
-  if(f)[...s.querySelectorAll('[data-t]')].find(g=>g.dataset.t===f)?.focus({preventScroll:true});
-  s.classList.toggle('edit',edit);taille();
-}
-function taille(){
-  const v=$('vue'),s=v.firstElementChild;if(!s||!v.clientWidth)return;
-  const l=v.clientWidth*zoom;s.style.width=l+'px';s.style.height=l*(H+18)/(W+18)+'px';s.classList.toggle('petit',l/(W+18)<1.05);
-}
-function zoomer(z,cx,cy){
-  const v=$('vue');cx??=v.clientWidth/2;cy??=v.clientHeight/2;z=Math.max(.35,Math.min(5,z));
-  const k=z/zoom,x=(v.scrollLeft+cx)*k-cx,y=(v.scrollTop+cy)*k-cy;zoom=z;taille();v.scrollLeft=x;v.scrollTop=y;
-}
-function montrer(id){
-  const g=[...document.querySelectorAll('#tt [data-t]')].find(g=>g.dataset.t===id),v=$('vue');if(!g||!v.clientWidth)return;
-  const a=g.getBoundingClientRect(),b=v.getBoundingClientRect();
-  if(a.top<b.top+8||a.bottom>b.bottom-8||a.left<b.left+8||a.right>b.right-8)v.scrollBy(a.left+a.width/2-b.left-b.width/2,a.top+a.height/2-b.top-b.height/2);
-}
-
-/* ---------- Liste ---------- */
-const COL=[['nom','Nom'],['prenom','Prénom'],['pers','Pers.'],['table','Table'],['prio','Priorité']];
-function peindreListe({T,L,al}){
-  const n={tout:L.length,aplacer:L.filter(r=>!r.tables.length).length};n.places=n.tout-n.aplacer;
-  $('filtres').innerHTML=[['tout','Tous'],['aplacer','À placer'],['places','Placés']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${filtre===k}">${t} ${n[k]}</button>`).join('');
-  $('alertes').innerHTML=al.length?`<div class="warn"><b>${pl(al.length,'table')} à compléter</b><ul>${al.map(a=>`<li>${h(a)}</li>`).join('')}</ul></div>`:'';
-  $('tetes').innerHTML=COL.map(([k,t])=>`<th aria-sort="${tri.k===k?(tri.s>0?'ascending':'descending'):'none'}"><button data-k="${k}">${t}${tri.k===k?(tri.s>0?' ↑':' ↓'):''}</button></th>`).join('');
-  const val=r=>tri.k==='table'?(r.tables.length?cle(nomT(r.tables,T)):'zzz'):tri.k==='pers'?r.pers:tri.k==='prio'?(+r.prio||9999):norm(r[tri.k]);
-  const V=L.filter(r=>(filtre==='tout'||(filtre==='aplacer')===!r.tables.length)&&trouve(r,T)).sort((a,b)=>{const x=val(a),y=val(b);return (x<y?-1:x>y?1:(a.prio||0)-(b.prio||0))*tri.s});
-  $('corps').innerHTML=V.map(r=>`<tr data-r="${h(r.id)}" class="${sel?.b===r.id?'on':''}"><td><b>${h(r.nom)}</b>${r.arrive?'<small>Arrivé ✓</small>':r.statut==='attente'?'<small>À confirmer</small>':''}${r.note?`<small>${h(r.note)}</small>`:''}</td><td>${h(r.prenom)}</td><td class="n">${r.pers}</td><td class="tb"><input id="tb-${h(r.id)}" value="${h(nomT(r.tables,T))}" aria-label="Table de ${h(titre(r))}" autocomplete="off"></td><td class="n">${h(r.prio)}</td></tr>`).join('')
-    ||`<tr><td colspan="5">${!okR?'Chargement…':L.length?'Aucune réservation ne correspond.':'Aucune réservation pour le moment. Ajoute la première ou importe ton fichier Excel.'}</td></tr>`;
-}
-
-/* ---------- Panneau sous le plan ---------- */
-function peindreInfo({T,L,sur}){
-  const b=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`, r=sel?.b&&L.find(x=>x.id===sel.b), t=sel?.t&&T.find(x=>x.id===sel.t);
-  let o='';
-  if(enRetard&&!pret)o='<p class="warn">Les réservations ne répondent pas encore. Vérifie la connexion : la page réessaie toute seule.</p>';
-  else if(edit){
-    o=t?`<h2>Table ${h(t.num)}</h2><p class="mut">Glisse la table sur le plan pour la déplacer.</p><div class="g">
-      <label>Numéro<input id="e-num" value="${h(t.num)}"></label><label>Places<input id="e-s" type="number" min="1" max="60" value="${t.s}"></label>
-      <label>Forme<select id="e-k">${[['h','Horizontale'],['v','Verticale'],['r','Ronde'],['b','Banquettes'],['p','Ronde et longue']].map(([k,n])=>`<option value="${k}"${t.k===k?' selected':''}>${n}</option>`).join('')}</select></label>
-      <label>Longueur<input id="e-l" type="range" min="26" max="200" value="${t.k==='v'?t.h:t.w}"></label></div>
-      <div class="row" style="margin-top:10px">${b('t-dup','Dupliquer')}${b('t-sup','Supprimer la table','d')}${b('t-add','Ajouter une table')}${b('t-fin','Terminer','p')}</div>`
-    :`<h2>Modifier le plan</h2><p>Glisse une table pour la déplacer, touche-la pour changer son numéro ou ses places.</p><div class="row">${b('t-add','Ajouter une table')}${b('t-fin','Terminer','p')}</div>`;
-  }else if(r&&sel.placer){
-    const c=T.filter(x=>choix.includes(x.id)), s=c.reduce((a,x)=>a+x.s,0), occ=[...new Set(c.flatMap(x=>sur.get(x.id)))].filter(x=>x.id!==r.id), pris=occ.reduce((a,x)=>a+x.pers,0);
-    const possible=T.some(x=>!sur.get(x.id).length&&x.s>=r.pers);
-    o=`<h2>${h(titre(r))}, ${pl(r.pers,'personne')}</h2>`;
-    if(!c.length)o+=`<p>${possible?'Touche sa table sur le plan. Les plus adaptées sont en pointillés.':`Aucune table libre n’a ${r.pers} places : touche plusieurs tables à réunir.`}</p>`;
-    else o+=`<p><b>Table ${h(nomT(choix,T))}</b> : ${pl(s,'place')} pour ${pl(r.pers+pris,'personne')}${s<r.pers+pris?`, il manque ${pl(r.pers+pris-s,'place')}`:''}</p>`;
-    if(occ.length)o+=`<p class="warn">Déjà occupée par ${h(occ.map(x=>`${titre(x)} (${x.pers})`).join(', '))}.</p>`;
-    o+=`<div class="row">${c.length?(occ.length?b('partager','Partager la table','p')+b('remplacer','Prendre la place'):b('valider','Valider','p')):''}${b('modifier','Modifier')}${b('fermer','Fermer')}</div>`;
-  }else if(r){
-    o=`<h2>${h(titre(r))}, ${pl(r.pers,'personne')}</h2><p>Table <b>${h(nomT(r.tables,T))}</b>${r.statut==='attente'?' · À confirmer':''}${r.tel?' · '+h(r.tel):''}${r.note?' · '+h(r.note):''}</p>
-      <div class="row">${b('arrive',r.arrive?'Annuler l’arrivée':'Marquer arrivé','p')}${b('changer','Changer de table')}${b('liberer','Libérer la table')}${b('modifier','Modifier')}${b('fermer','Fermer')}</div>`;
-  }else if(t){
-    const l=sur.get(t.id);
-    o=`<h2>Table ${h(t.num)}, ${pl(t.s,'place')}</h2>`;
-    if(l.length)o+=`<p>Table partagée par ${pl(l.length,'groupe')} :</p><div class="row">${l.map(x=>`<button data-r="${h(x.id)}">${h(titre(x))} (${x.pers})</button>`).join('')}${b('fermer','Fermer')}</div>`;
-    else{
-      const p=L.filter(x=>!x.tables.length).sort((a,b)=>(a.pers>t.s)-(b.pers>t.s)||(a.pers<=t.s?b.pers-a.pers:a.pers-b.pers)||(a.prio||0)-(b.prio||0)).slice(0,6);
-      o+=`<p>Libre. ${p.length?'Qui installer ici ?':''}</p><div class="row">${p.map(x=>`<button data-pose="${h(x.id)}">${h(titre(x))} (${x.pers})</button>`).join('')}${b('nouveau','Nouvelle réservation ici','p')}${b('fermer','Fermer')}</div>`;
-    }
-  }
-  $('info').innerHTML=o;
-}
-let attente=false;
-function peindre(){
-  const c=calcul(), a=document.activeElement;
-  if(pret){const p=c.L.reduce((s,r)=>s+r.pers,0),lib=c.T.filter(t=>!c.sur.get(t.id).length),ap=c.L.filter(r=>!r.tables.length),ar=c.L.filter(r=>r.arrive).length;
-    $('stats').innerHTML=`<span><b>${p}</b> couverts</span><span><b>${c.L.length}</b> groupes</span><span><b>${ap.length}</b> à placer</span><span><b>${lib.length}</b> tables libres (${lib.reduce((s,t)=>s+t.s,0)} places)</span>${ar?`<span><b>${ar}</b> arrivé${ar>1?'s':''}</span>`:''}`}
-  if(sel?.b&&!R.has(sel.b)||sel?.t&&!c.T.some(t=>t.id===sel.t)){sel=null;choix=[]}
-  peindrePlan(c);
-  if(a?.closest?.('#corps')&&a.tagName==='INPUT'||a?.closest?.('#info')&&/INPUT|SELECT/.test(a.tagName))attente=true; // ne pas casser une saisie en cours
-  if(!(a?.closest?.('#corps')&&a.tagName==='INPUT'))peindreListe(c);
-  if(!(a?.closest?.('#info')&&/INPUT|SELECT/.test(a.tagName)))peindreInfo(c);
-  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===document.querySelector('main').dataset.v));
-  $('b-edit').setAttribute('aria-pressed',edit);
-}
-document.addEventListener('focusout',()=>setTimeout(()=>{if(attente){attente=false;peindre()}}));
-
-/* ---------- Enregistrement ---------- */
-let minuteur;
-function dire(t,undo){annuler=undo||null;$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!undo;$('toast').hidden=false;clearTimeout(minuteur);minuteur=setTimeout(()=>$('toast').hidden=true,undo?9000:5000)}
-// ops : [collection, id, champs] ; champs null = supprimer
-async function ecrire(ops,msg){
-  if(!db||!pret){dire('Les réservations ne sont pas encore chargées. Réessaie dans un instant.');return false}
-  const inv=[];
-  try{
-    for(const[c,id,v]of ops){
-      const m=c==='tables'?M:R, av=m.get(id), d=db.doc(c+'/'+id);
-      if(v===null){await d.delete();inv.unshift([c,id,av])}
-      else if(av){inv.unshift([c,id,Object.fromEntries(Object.keys(v).map(k=>[k,av[k]??null]))]);await d.update(v)}
-      else{await d.set(v);inv.unshift([c,id,null])}
-    }
-    if(msg)dire(msg,()=>ecrire(inv.filter(x=>x[2]!==undefined),'').then(k=>k&&dire('Annulé.')));
-    return true;
-  }catch(e){dire(e?.code==='invalid_argument'?'Enregistrement refusé : il faut être invité comme éditeur sur cette page.':'Pas enregistré. Vérifie la connexion et réessaie.');return false}
-}
-const neuf=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const vide=o=>Object.fromEntries(Object.entries(o).filter(([k])=>k!=='id'));
-const majTable=(t,v)=>ecrire([['tables',t.id,M.has(t.id)?v:BASE.some(b=>b.id===t.id)?v:{...vide(t),...v}]],`Table ${v.num??t.num} modifiée.`);
-
-/* ---------- Placement ---------- */
-function lireTables(txt){
-  const T=tables(), m=String(txt).toUpperCase().replace(/TABLES?/g,'').split(/[\s,;+/&]+/).filter(Boolean), ids=[], non=[];
-  for(const x of m){const t=T.find(t=>String(t.num).toUpperCase()===x);t?ids.includes(t.id)||ids.push(t.id):non.push(x)}
-  return {ids,non};
-}
-function choisir(id,placer){
-  const r=resas().find(x=>x.id===id);if(!r)return;edit=false;
-  const T=tables();r.tables=r.tables.filter(i=>T.some(t=>t.id===i));
-  sel={b:id,placer:placer??!r.tables.length};choix=sel.placer?[...r.tables]:[];
-  document.querySelector('main').dataset.v='plan';peindre();const but=r.tables[0]||document.querySelector('#tt .ideal')?.dataset.t;if(but)montrer(but);
-}
-async function poser(id,ids,remplacer){
-  const c=calcul(), r=c.L.find(x=>x.id===id), T=c.T;if(!r)return;
-  const ops=[['reservations',id,{tables:ids}]];
-  if(remplacer)for(const x of new Set(ids.flatMap(i=>c.sur.get(i)||[])))if(x.id!==id)ops.push(['reservations',x.id,{tables:x.tables.filter(i=>!ids.includes(i))}]);
-  sel=null;choix=[];
-  await ecrire(ops,ids.length?`${r.nom} : table ${nomT(ids,T)}.`:`${r.nom} est à placer.`);peindre();
-}
-function toucher(id){
-  if(!pret)return;
-  if(!edit&&sel?.placer){choix=choix.includes(id)?choix.filter(x=>x!==id):[...choix,id];return peindre()}
-  const l=calcul().sur.get(id)||[];
-  sel=!edit&&l.length===1?{b:l[0].id}:{t:id};peindre();
-}
-$('info').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.r)return choisir(b.dataset.r,false);
-  if(b.dataset.pose)return poser(b.dataset.pose,[sel.t]);
-  const c=calcul(), r=c.L.find(x=>x.id===sel?.b), t=c.T.find(x=>x.id===sel?.t);
-  ({fermer(){sel=null;choix=[];peindre()},valider(){poser(r.id,choix)},partager(){poser(r.id,choix)},remplacer(){poser(r.id,choix,true)},
-    changer(){choisir(r.id,true)},liberer(){poser(r.id,[])},modifier(){fiche(r)},nouveau(){fiche(null,[t.id])},
-    arrive(){ecrire([['reservations',r.id,{arrive:!r.arrive}]],r.arrive?`${r.nom} : arrivée annulée.`:`${r.nom} : arrivé.`)},
-    't-fin'(){edit=false;sel=null;peindre()},
-    async't-add'(){const v=$('vue'),z=v.clientWidth*zoom/(W+18),n=Math.max(0,...c.T.map(x=>parseInt(x.num)||0))+1,id='x'+neuf();
-      const o={num:String(n),x:Math.round(Math.min(W-20,Math.max(20,(v.scrollLeft+v.clientWidth/2)/z-9))),y:Math.round(Math.min(H-20,Math.max(20,(v.scrollTop+v.clientHeight/2)/z-9))),w:34,h:17,k:'h',s:4};
-      if(await ecrire([['tables',id,o]],`Table ${n} ajoutée.`)){sel={t:id};peindre()}},
-    async't-dup'(){const n=Math.max(0,...c.T.map(x=>parseInt(x.num)||0))+1,id='x'+neuf();if(await ecrire([['tables',id,{...vide(t),num:String(n),x:Math.min(W-20,t.x+12),y:Math.min(H-15,t.y+12)}]],`Table ${n} ajoutée.`)){sel={t:id};peindre()}},
-    't-sup'(){if(c.sur.get(t.id).length)return dire(`Table ${t.num} occupée : libère-la d’abord.`);sel=null;ecrire([['tables',t.id,BASE.some(b=>b.id===t.id)?{off:true}:null]],`Table ${t.num} supprimée.`)}
-  })[b.dataset.a]?.();
-});
-$('info').addEventListener('change',e=>{
-  const t=tables().find(x=>x.id===sel?.t);if(!t||!edit)return;const v=e.target.value.trim();
-  if(e.target.id==='e-num'){if(!v||/[\s,;+/&]/.test(v))return dire('Numéro sans espace ni signe, par exemple 12 ou 12B.');if(tables().some(x=>x.id!==t.id&&norm(x.num)===norm(v)))return dire(`La table ${v} existe déjà.`);majTable(t,{num:v.toUpperCase()})}
-  if(e.target.id==='e-s'&&+v>=1)majTable(t,{s:Math.min(60,Math.round(+v))});
-  if(e.target.id==='e-k'){const l=Math.max(t.w,t.h);majTable(t,{k:v,...(v==='r'?{w:Math.min(l,44),h:Math.min(l,44)}:v==='v'?{w:28,h:l}:{w:v==='p'?Math.max(l,80):Math.max(l,30),h:16})})}
-  if(e.target.id==='e-l')majTable(t,t.k==='v'?{h:+v}:t.k==='r'?{w:+v,h:+v}:{w:t.k==='p'?Math.max(80,+v):+v});
-});
-
-/* ---------- Gestes sur le plan ---------- */
-let tire=null,bouge=false,pince=null;
-const point=e=>{const p=new DOMPoint(e.clientX,e.clientY);return p.matrixTransform($('tt').getScreenCTM().inverse())};
-$('vue').addEventListener('pointerdown',e=>{bouge=false;const g=e.target.closest('[data-t]');if(!edit||!g||!pret)return;const t=tables().find(x=>x.id===g.dataset.t),p=point(e);tire={t,g,dx:t.x-p.x,dy:t.y-p.y,x:t.x,y:t.y};$('vue').setPointerCapture(e.pointerId)});
-$('vue').addEventListener('pointermove',e=>{if(!tire)return;const p=point(e),t=tire.t;const x=Math.round(Math.max(8,Math.min(W-8,p.x+tire.dx))),y=Math.round(Math.max(6,Math.min(H-6,p.y+tire.dy)));if(!bouge&&Math.hypot(x-t.x,y-t.y)<3)return;bouge=true;tire.x=x;tire.y=y;tire.g.setAttribute('transform',`translate(${x} ${y})`)});
-const lacher=async e=>{if(!tire)return;const d=tire;tire=null;sel={t:d.t.id};if(bouge&&e.type==='pointerup')await majTable(d.t,{x:d.x,y:d.y});peindre()};
-$('vue').addEventListener('pointerup',lacher);$('vue').addEventListener('pointercancel',lacher);
-$('vue').addEventListener('click',e=>{const g=e.target.closest('[data-t]');if(g&&!edit)toucher(g.dataset.t);else if(!g&&sel&&!sel.placer&&!edit){sel=null;peindre()}});
-$('vue').addEventListener('keydown',e=>{const g=e.target.closest('[data-t]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toucher(g.dataset.t)}});
-$('vue').addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const b=$('vue').getBoundingClientRect();vueAuto=false;zoomer(zoom*Math.exp(-e.deltaY/300),e.clientX-b.left,e.clientY-b.top)},{passive:false});
-const ecart=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-$('vue').addEventListener('touchstart',e=>{if(e.touches.length===2)pince={d:ecart(e.touches),z:zoom}},{passive:true});
-$('vue').addEventListener('touchmove',e=>{if(!pince||e.touches.length!==2)return;e.preventDefault();const b=$('vue').getBoundingClientRect(),t=e.touches;vueAuto=false;zoomer(pince.z*ecart(t)/pince.d,(t[0].clientX+t[1].clientX)/2-b.left,(t[0].clientY+t[1].clientY)/2-b.top)},{passive:false});
-$('vue').addEventListener('touchend',()=>pince=null);
-$('z+').onclick=()=>{vueAuto=false;zoomer(zoom*1.35)};$('z-').onclick=()=>{vueAuto=false;zoomer(zoom/1.35)};
-$('z0').onclick=()=>{vueAuto=true;const v=$('vue');zoomer(Math.min(1,v.clientHeight/(v.clientWidth*(H+18)/(W+18))))};
-const ro=new ResizeObserver(taille);ro.observe($('vue'));
-
-/* ---------- Liste, recherche, onglets ---------- */
-$('corps').addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r&&e.target.tagName!=='INPUT')choisir(r.dataset.r)});
-$('corps').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
-$('corps').addEventListener('change',e=>{
-  const id=e.target.closest('[data-r]').dataset.r,{ids,non}=lireTables(e.target.value);attente=true;
-  if(non.length)return dire(`Table ${non.join(', ')} introuvable sur le plan.`);
-  if(ids.some(i=>(calcul().sur.get(i)||[]).some(x=>x.id!==id))){choisir(id,true);choix=ids;return setTimeout(peindre)}
-  poser(id,ids);
-});
-$('tetes').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k){tri=tri.k===k?{k,s:-tri.s}:{k,s:k==='pers'?-1:1};peindre()}});
-$('filtres').addEventListener('click',e=>{const f=e.target.closest('button')?.dataset.f;if(f){filtre=f;peindre()}});
-$('q').addEventListener('input',e=>{q=e.target.value.trim();if(q)filtre='tout';peindre()});
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=$('corps').querySelector('[data-r]');if(r&&q)choisir(r.dataset.r)}});
-$('tabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){document.querySelector('main').dataset.v=v;peindre()}});
-$('b-edit').onclick=()=>{edit=!edit;sel=null;choix=[];document.querySelector('main').dataset.v='plan';peindre()};
-$('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;annuler?.()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&sel){sel=null;choix=[];peindre()}});
-
-/* ---------- Fiche réservation ---------- */
-const CH=['nom','prenom','pers','tables','tel','statut','note'];
-function fiche(r,ids,val){
-  ficheId=r?.id||null;const T=tables(),v=val||{nom:r?.nom,prenom:r?.prenom,pers:r?.pers,tel:r?.tel,statut:r?.statut||'ok',note:r?.note,tables:nomT(ids||r?.tables||[],T)};
-  CH.forEach(k=>$('f-'+k).value=v[k]??'');$('f-titre').textContent=r?'Modifier la réservation':'Nouvelle réservation';$('f-sup').hidden=!r;$('f-err').hidden=true;$('fiche').showModal();$('f-nom').focus();
-}
-$('b-add').onclick=()=>fiche(null);$('f-non').onclick=()=>$('fiche').close();
-$('form').addEventListener('submit',async e=>{
-  e.preventDefault();const g=k=>$('f-'+k).value.trim(),{ids,non}=lireTables(g('tables')),err=t=>{$('f-err').textContent=t;$('f-err').hidden=false};
-  if(!g('nom'))return err('Il manque le nom.');
-  if(non.length)return err(`Table ${non.join(', ')} introuvable sur le plan.`);
-  const L=resas(),occ=ids.length&&L.some(x=>x.id!==ficheId&&x.tables.some(i=>ids.includes(i)));
-  const id=ficheId||neuf(),av=L.find(x=>x.id===id),o={nom:g('nom').toUpperCase(),prenom:g('prenom'),pers:Math.round(+g('pers')),tel:g('tel'),statut:g('statut'),note:g('note'),tables:occ?(av?.tables||[]):ids};
-  if(!av)o.prio=Math.max(0,...L.map(x=>+x.prio||0))+1;
-  $('f-ok').disabled=true;const ok=await ecrire([['reservations',id,o]],av?`${o.nom} modifié.`:`${o.nom} ajouté.`);$('f-ok').disabled=false;
-  if(!ok)return err('Pas enregistré. Réessaie dans un instant.');
-  $('fiche').close();
-  if(occ){choisir(id,true);choix=ids;peindre()}else if(!ids.length)choisir(id,true);else choisir(id,false);
-});
-$('f-sup').onclick=async()=>{const r=R.get(ficheId),id=ficheId;$('fiche').close();sel=null;choix=[];if(r)await ecrire([['reservations',id,null]],`${r.nom} supprimé.`);peindre()};
-
-/* ---------- Excel et image ---------- */
-let xl;
-const excel=()=>xl??=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=()=>{xl=null;ko(Error('réseau'))};document.head.append(s)});
-async function donner(filename,data){
-  if(!dl)return dire('Le téléchargement n’est pas disponible ici. Ouvre la page dans claude.ai.');
-  try{await dl.save({filename,data});dire('Fichier enregistré.')}catch(e){if(e?.code!=='declined')dire('Le fichier n’a pas pu être enregistré.')}
-}
-$('b-xls').onclick=async()=>{
-  if(!pret)return dire('Les réservations ne sont pas encore chargées.');dire('Préparation du fichier Excel…');
-  try{
-    const X=await excel(),{T,L,sur}=calcul(),wb=new X.Workbook(),plein=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
-    const entete=(ws,n)=>{const r=ws.getRow(n);r.font={bold:true,color:{argb:'FFFFFFFF'}};r.eachCell(c=>c.fill=plein('FF1F3A4D'))};
-    const imp={orientation:'portrait',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0};
-    const a=wb.addWorksheet('Réservations',{views:[{state:'frozen',ySplit:4}],pageSetup:imp});
-    a.columns=[22,20,11,14,10,18,14,14,36].map(width=>({width}));
-    a.getCell('A1').value='Planète Asiat, réveillon du 31 décembre 2026';a.getCell('A1').font={bold:true,size:15};
-    const n=L.length+4;a.getRow(3).values=['Groupes',{formula:`COUNTA(A5:A${Math.max(5,n)})`,result:L.length},'Couverts',{formula:`SUM(C5:C${Math.max(5,n)})`,result:L.reduce((s,r)=>s+r.pers,0)}];a.getRow(3).font={bold:true};
-    a.getRow(4).values=['Nom','Prénom','Personnes','N° de table','Priorité','Téléphone','Statut','Arrivé','Remarque'];entete(a,4);
-    L.sort((x,y)=>(+x.prio||0)-(+y.prio||0)).forEach(r=>{const t=nomT(r.tables,T),w=a.addRow([r.nom,r.prenom||'',r.pers,/^\d+$/.test(t)?+t:t,+r.prio||null,r.tel||'',r.statut==='attente'?'À confirmer':'Réservée',r.arrive?'Oui':'',r.note||'']);w.getCell(4).fill=plein('FFFFF3D6')});
-    a.autoFilter=`A4:I${Math.max(5,n)}`;
-    const b=wb.addWorksheet('Tables',{views:[{state:'frozen',ySplit:1}],pageSetup:imp});b.columns=[12,10,40,12].map(width=>({width}));
-    b.addRow(['N° de table','Places','Groupe','Personnes']);entete(b,1);
-    [...T].sort(parNum).forEach(t=>{const l=sur.get(t.id);b.addRow([/^\d+$/.test(t.num)?+t.num:t.num,t.s,l.map(titre).join(', '),l.reduce((s,r)=>s+r.pers,0)||null])});
-    await donner('Reservations_Planete_Asiat_31-12-2026.xlsx',await wb.xlsx.writeBuffer());
-  }catch(e){dire('Le fichier Excel n’a pas pu être créé.')}
-};
-$('b-imp').onclick=()=>$('fichier').click();
-const cell=v=>v==null?'':typeof v==='object'?(v.richText?v.richText.map(x=>x.text).join(''):cell(v.result??v.text??'')):String(v).trim();
-$('fichier').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;if(!pret)return dire('Les réservations ne sont pas encore chargées.');
-  try{
-    let G=[];
-    if(/\.csv$/i.test(f.name)){const t=(await f.text()).replace(/^\ufeff/,''),s=(t.split('\n')[0].match(/;/g)||[]).length?';':',';G=t.split(/\r?\n/).map(l=>l.split(s).map(x=>x.replace(/^"|"$/g,'').trim()))}
-    else{const X=await excel(),wb=new X.Workbook();await wb.xlsx.load(await f.arrayBuffer());for(const ws of wb.worksheets){const g=[];ws.eachRow(r=>g.push(Array.from({length:r.cellCount},(_,i)=>cell(r.getCell(i+1).value))));if(g.some(r=>r.some(x=>norm(x)==='nom'))){G=g;break}}}
-    const i=G.findIndex(r=>r.some(x=>norm(x)==='nom'));if(i<0)return dire('Je ne trouve pas de colonne « Nom » dans ce fichier.');
-    const col=(...m)=>G[i].findIndex(x=>m.some(k=>norm(x).includes(k))),c={nom:G[i].findIndex(x=>norm(x)==='nom'),prenom:col('prenom'),pers:col('pers','couvert'),table:col('table'),prio:col('priorite'),tel:col('tel'),statut:col('statut'),note:col('remarque','note')};
-    if(c.pers<0)return dire('Je ne trouve pas de colonne « Personnes » dans ce fichier.');
-    const L=resas(),ops=[],non=[];let nv=0,md=0,ig=0,pr=Math.max(0,...L.map(x=>+x.prio||0));const vus=new Set;
-    for(const l of G.slice(i+1)){
-      const g=k=>c[k]<0?'':(l[c[k]]||''),nom=g('nom').toUpperCase(),pers=Math.round(+g('pers'));if(!nom)continue;if(!(pers>0)){ig++;continue}
-      const k=norm(nom)+'|'+norm(g('prenom'));if(vus.has(k)){ig++;continue}vus.add(k);
-      const o={nom,prenom:g('prenom'),pers};if(+g('prio'))o.prio=+g('prio');if(g('tel'))o.tel=g('tel');if(g('note'))o.note=g('note');if(g('statut'))o.statut=/confirmer|attente/.test(norm(g('statut')))?'attente':'ok';
-      if(g('table')){const t=lireTables(g('table'));if(t.non.length)non.push(`${nom} (${t.non.join(', ')})`);else o.tables=t.ids}
-      const av=L.find(x=>norm(x.nom)+'|'+norm(x.prenom)===k);
-      if(av){const d=Object.fromEntries(Object.entries(o).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(av[k]??'')));if(Object.keys(d).length){ops.push(['reservations',av.id,d]);md++}}
-      else{o.prio??=++pr;ops.push(['reservations',neuf(),{statut:'ok',tables:[],...o}]);nv++}
-    }
-    importe=ops;$('i-ok').hidden=!ops.length;
-    $('i-txt').innerHTML=`<p><b>${pl(nv,'nouveau groupe').replace('nouveau groupes','nouveaux groupes')}</b>, <b>${pl(md,'groupe')} à mettre à jour</b>.</p><p>Les groupes absents du fichier restent dans la liste.</p>${ig?`<p class="warn">${pl(ig,'ligne')} sans nombre de personnes ou en double : non importé.</p>`:''}${non.length?`<p class="warn">Table introuvable sur le plan, à placer à la main : ${h(non.join(', '))}</p>`:''}`;$('imp').showModal();
-  }catch(e){dire('Ce fichier n’a pas pu être lu. Il faut un fichier .xlsx ou .csv.')}
-};
-$('i-non').onclick=()=>$('imp').close();$('i-ok').onclick=async()=>{$('i-ok').disabled=true;await ecrire(importe,'Liste importée.');$('i-ok').disabled=false;$('imp').close();peindre()};
-$('b-png').onclick=async()=>{
-  if(!pret)return dire('Les réservations ne sont pas encore chargées.');
-  const c=calcul(),v={sol:'#e9e6df',mur:'#8b8a85',meuble:'#fff',trait:'#4b4f52',chaise:'#a9a59b',banq:'#c9a29a',libre:'#c9ead6','libre-b':'#2c8a57','libre-i':'#0e4a2a',res:'#c9302c','res-i':'#fff',att:'#f0a02e','att-i':'#2c1a00',arr:'#1d5fa6','arr-i':'#fff',vise:'#0b2a3b'};
-  const s=`<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="2700" viewBox="-9 -34 ${W+18} ${(W+18)*1.35}"><style>${$('plancss').textContent.replace(/var\(--([\w-]+)\)/g,(_,k)=>v[k])}</style><rect x="-9" y="-34" width="100%" height="100%" fill="#fff"/><text x="0" y="-14" font-family="Arial,sans-serif" font-weight="700" font-size="15" fill="#1f3a4d">Planète Asiat, 31 décembre 2026</text><text x="${W}" y="-14" text-anchor="end" font-family="Arial,sans-serif" font-size="10" fill="#1f3a4d">${c.L.reduce((a,r)=>a+r.pers,0)} couverts, ${c.L.length} groupes, ${c.L.filter(r=>!r.tables.length).length} à placer</text><rect width="${W}" height="${H}" fill="${v.sol}"/>${DECOR}${dessin(c,true)}</svg>`;
-  try{
-    const i=new Image;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);await i.decode();
-    const k=document.createElement('canvas');k.width=2000;k.height=2700;k.getContext('2d').drawImage(i,0,0,2000,2700);
-    await donner('Plan_de_salle_31-12-2026.png',await new Promise(r=>k.toBlob(r,'image/png')));
-  }catch(e){dire('L’image du plan n’a pas pu être créée.')}
-};
-addEventListener('claude:export',e=>{const{T,L}=calcul();e.detail.setRows('#defile table',L.sort((a,b)=>(a.prio||0)-(b.prio||0)).map(r=>({Nom:r.nom,'Prénom':r.prenom||'','Pers.':r.pers,'N° de table':nomT(r.tables,T),'Priorité':r.prio??'','Téléphone':r.tel||'',Statut:r.arrive?'Arrivé':r.statut==='attente'?'À confirmer':'Réservée',Remarque:r.note||''})))});
-
-/* ---------- Démarrage ---------- */
-const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({v:document.querySelector('main').dataset.v,q,zoom,f:$('fiche').open?{id:ficheId,val:Object.fromEntries(CH.map(k=>[k,$('f-'+k).value]))}:null}));
-let repris=null;
-const reprendre=d=>{if(!d)return;if(d.v)document.querySelector('main').dataset.v=d.v;if(d.q){q=d.q;$('q').value=q}if(d.zoom)zoom=d.zoom;repris=d.f;peindre();fini()};
-function fini(){if(pret&&repris){const f=repris;repris=null;if(!f.id||R.has(f.id))fiche(f.id?{id:f.id}:null,null,f.val)}}
-hot?.ready?hot.ready(reprendre):reprendre(hot?.data);
-peindre();
-(async()=>{
-  const lent=setTimeout(()=>{enRetard=true;peindre()},10000);
-  db=await window.claude?.use?.('db')??null;window.claude?.use?.('downloads').then(x=>dl=x);
-  if(!db){clearTimeout(lent);$('stats').textContent='Réservations indisponibles ici.';$('info').innerHTML='<p class="warn">Ouvre cette page dans claude.ai avec ton compte pour voir et modifier les réservations.</p>';return}
-  const suivre=(c,m,f)=>db.collection(c).limit(1000).onSnapshot(s=>{
-    m.clear();s.docs.forEach(d=>m.set(d.id,d.data()));f();if(!s.metadata.fromCache)frais.add(c);
-    if(frais.size===2){pret=true;enRetard=false;clearTimeout(lent)}
-    if(!tire)peindre();fini();
-  },()=>{clearTimeout(lent);pret=false;$('stats').textContent='Connexion perdue. Recharge la page.'});
-  const frais=new Set;
-  suivre('reservations',R,()=>okR=true);suivre('tables',M,()=>okT=true);
-})();
-}
-</script>
+    <label>Nom<input id="f-nom" required autocomplete="off"></label><label>Prénom<input id="f-prenom" autocomplete="off"></label>
+    <label>Personnes<input id="f-pers" type="number" inputmode="numeric" min="1" max="300" required></label><label>Table(s)<input id="f-tables" placeholder="ex. 53 + 54" autocomplete="off"></label>
+    <label>Téléphone<input id="f-tel" type="tel" autocomplete="off"></label><label>Heure d’arrivée<input id="f-heure" type="time"></label>
+    <label class="case w"><input type="checkbox" id="f-telv"> Téléphone à vérifier</label>
+    <label>Statut<select id="f-statut"><option value="ok">Réservée</option><option value="attente">À confirmer</option><option value="annulee">Annulée</option></select></label><label>Priorité (ordre de réservation)<input id="f-prio" type="number" min="1" max="9999"></label>
+    <label class="w">Remarque<textarea id="f-note" rows="2" placeholder="Allergie, enfants, anniversaire…"></textarea></label>
+  </div><p id="f-err" class="avis" hidden></p><div class="fin-d"><button type="button" data-ferme>Fermer</button><button class="p">Enregistrer</button></div></form></dialog>
+<dialog id="ev-dlg" aria-labelledby="ev-titre"><form id="ev-form" method="dialog"><h2 id="ev-titre">Nouvel événement</h2><div class="g"><label class="w">Nom<input id="ev-f-nom" required maxlength="60" placeholder="ex. Nouvel an chinois 2027" autocomplete="off"></label><label class="w">Date<input id="ev-f-date" type="date" required></label></div><p id="ev-info" class="mut">Le plan actuel est repris. La liste des réservations part de zéro.</p><div class="fin-d"><button type="button" data-ferme>Fermer</button><button class="p">Enregistrer</button></div></form></dialog>
+<dialog id="imp" aria-labelledby="i-titre"><h2 id="i-titre">Importer la liste</h2><div id="i-txt"></div><div class="fin-d"><button data-ferme>Fermer</button><button class="p" id="i-ok">Importer</button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button></button></div>
+<script src="js/plan.js"></script><script src="js/donnees.js"></script><script src="js/exports.js"></script><script src="js/app.js"></script>
 </body>
 </html>

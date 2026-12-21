@@ -24,3 +24,19 @@
 3. Continuer dans Canva : beau plan, mais ni recherche, ni comptage, ni alerte.
 
 **Hors périmètre.** Réservation en ligne, paiement, 3D, deux services.
+
+## Phase 2 : logiciel de gestion de salle
+
+**Demandé.** Plan technique 2D plus serré, éditeur complet (déplacer, dupliquer, assembler, aligner, éléments fixes, annuler/rétablir), réservations par ordre d'arrivée, anti double réservation, interface professionnelle, export, impression, réutilisation pour d'autres événements.
+
+**Remplace la phase 1 sur ces points**
+- Double réservation bloquée. On peut prendre la table : l'ancien groupe repasse « à placer ».
+- Capacité insuffisante : signalée, puis attribution possible (chaises ajoutées).
+- Propositions de tables en un clic, toujours validées par une personne.
+
+**Choix**
+- Cotes en cm, estimées d'après le schéma ; à corriger avec les photos et des mesures.
+- Le plan enregistré est une liste d'écarts par rapport au plan de départ (`plans/{événement}`).
+- Un nouvel événement copie le plan en cours et part d'une liste vide.
+- Tables assemblées : déplacées et attribuées comme un bloc, remises à leur place quand on les sépare.
+- Impression : par le PDF A4 (plan et liste).

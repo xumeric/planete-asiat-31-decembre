@@ -1,0 +1,426 @@
+/* Interface : plan interactif, réservations, propriétés */
+const $=i=>document.getElementById(i);
+let mode='service', outil='select', vue='plan', tableau=false, selR=null, sel=[], choix=null, recherche='', filtre='aplacer', tri='prio', tmp=null, reperes=[], ficheId=null, importe=null, aRafraichir=false;
+let cam={x:0,y:0,k:.4}, camPrete=false, espace=false;
+const compact=()=>innerWidth<900;
+const ICO={
+ select:'M5 3l11 7-5 1.2L8.4 16z',main:'M6 11V5.5a1.3 1.3 0 0 1 2.6 0V9 4a1.3 1.3 0 0 1 2.6 0v5-4a1.3 1.3 0 0 1 2.6 0v7c0 3-1.8 5-4.6 5-2.2 0-3.2-1-4.2-2.8L3.2 11c.9-.9 1.8-.6 2.8.8',
+ multi:'M3 6V3h3M10 3h1M14 3h3v3M17 10v1M17 14v3h-3M10 17h1M6 17H3v-3M3 10v1M8 8h4v4H8z',annuler:'M7 4L3 8l4 4M3 8h9a4.5 4.5 0 0 1 0 9H8',retablir:'M13 4l4 4-4 4M17 8H8a4.5 4.5 0 0 0 0 9h4',
+ plus:'M10 4v12M4 10h12',copier:'M7 7h10v10H7zM13 7V3H3v10h4',tourner:'M16 10a6 6 0 1 1-2-4.5M16 3v4h-4',poubelle:'M4 6h12M8 6V4h4v2M6 6l.7 11h6.6L14 6M9 9v5M11 9v5',
+ assembler:'M3 6h6v8H3zM11 6h6v8h-6zM9 10h2',separer:'M2 6h5v8H2zM13 6h5v8h-5zM10 3v3M10 9v2M10 14v3',
+ ag:'M3 3v14M6 5h10v4H6zM6 11h6v4H6z',acx:'M10 3v14M4 5h12v4H4zM6 11h8v4H6z',ad:'M17 3v14M4 5h10v4H4zM8 11h6v4H8z',ah:'M3 3h14M5 6h4v10H5zM11 6h4v6h-4z',acy:'M3 10h14M5 4h4v12H5zM11 6h4v8h-4z',ab:'M3 17h14M5 4h4v10H5zM11 8h4v6h-4z',
+ rh:'M3 3v14M17 3v14M8 6h4v8H8z',rv:'M3 3h14M3 17h14M6 8h8v4H6z',fermer:'M5 5l10 10M15 5L5 15',tableau:'M3 4h14v12H3zM3 8h14M3 12h14M8 4v12',export:'M10 3v9M6.5 8.5L10 12l3.5-3.5M4 13v4h12v-4',chercher:'M9 4a5 5 0 1 0 0 10A5 5 0 0 0 9 4zM13 13l4 4',agrandir:'M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4'};
+const ico=n=>`<svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
+document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',ico(b.dataset.i)));
+
+/* ---------- Plan ---------- */
+function contenu(S,{image}={}){
+  const r=!image&&selR?S.L.find(x=>x.id===selR):null,chev=mode==='plan'&&!image?chevauchements(S.O):new Set,q=!image&&mode==='service'?norm(recherche):'';
+  const conseil=choix&&r&&!choix.length?new Set(conseils(r,S).flatMap(c=>c.ids)):null,parG=new Map;
+  S.T.forEach(t=>t.g&&parG.set(t.g,[...(parG.get(t.g)||[]),t]));
+  const deja=new Set,memes=new Set;S.actives.forEach(x=>deja.has(x.nom)?memes.add(x.nom):deja.add(x.nom)); // homonymes : on ajoute l'initiale
+  const ordre={zone:0,porte:1,cloison:2,pilier:2};
+  const E=S.O.filter(o=>o.k!=='table'&&o.k!=='salle').sort((a,b)=>(ordre[a.k]??3)-(ordre[b.k]??3)).map(o=>dessinElement(o,(chev.has(o.id)?'chev ':'')+(!image&&sel.includes(o.id)?'sel':''))).join('');
+  const T=S.T.map(t=>{
+    const l=S.sur.get(t.id),cls=[statutDe(l)],n=l.reduce((a,x)=>a+x.pers,0);
+    if(!image){
+      if(mode==='plan'){if(sel.includes(t.id))cls.push('sel');if(chev.has(t.id))cls.push('chev')}
+      else if(choix){if(choix.includes(t.id))cls.push('sel');else if(l.some(x=>x.id!==selR))cls.push('fane');else if(conseil?.has(t.id))cls.push('conseil')}
+      else if(sel.includes(t.id)||r?.tables.includes(t.id))cls.push('sel');
+      else if(q&&!l.some(x=>correspond(x,S))&&norm(t.num)!==q.replace(/^table\s*/,''))cls.push('fane');
+    }
+    return dessinTable(t,{cls:cls.join(' '),l1:t.num,nom:l.map(x=>x.nom+(x.prenom&&memes.has(x.nom)?` ${x.prenom[0]}.`:'')).join(' / '),bas:l.length?`${n} pers.`:`${t.s} pl.`,alerte:S.enAlerte.has(t.id),voisins:t.g?parG.get(t.g).filter(x=>x!==t):[],image,titre:`Table ${t.num}, ${pl(t.s,'place')}, ${l.length?l.map(complet).join(', ')+', '+pl(n,'personne'):'libre'}`});
+  }).join('');
+  const G=[...parG.values()].filter(l=>l.length>1).map(l=>l.map(t=>`<rect class="asm" x="${-t.w/2-5}" y="${-t.h/2-5}" width="${t.w+10}" height="${t.h+10}" rx="8" transform="translate(${t.x} ${t.y}) rotate(${t.r||0})"/>`).join('')).join('');
+  return E+G+T;
+}
+function poignees(S){
+  if(mode!=='plan'||sel.length!==1||tmp?.mouvement)return'';
+  const o=S.O.find(x=>x.id===sel[0]);if(!o||o.k==='salle')return'';
+  const p=1/cam.k,c=(x,y,h,cur)=>`<rect class="poi" data-h="${h}" x="${x-6*p}" y="${y-6*p}" width="${12*p}" height="${12*p}" rx="${2*p}" style="cursor:${cur};stroke-width:${1.6*p}"/><circle class="poi-z" data-h="${h}" cx="${x}" cy="${y}" r="${Math.min(15,Math.max(8,Math.min(o.w,o.h)*cam.k/2.6))*p}" style="cursor:${cur}"/>`,w=o.w/2,h=o.h/2,gx=o.w*cam.k>28,gy=o.h*cam.k>28;
+  return`<g transform="translate(${o.x} ${o.y}) rotate(${o.r||0})"><rect class="cad" x="${-w}" y="${-h}" width="${o.w}" height="${o.h}" style="stroke-width:${1.4*p}"/><path class="cad" d="M0 ${-h}V${-h-(o.k==='table'?36:0)-26*p}" style="stroke-width:${1.4*p}"/>${gy?c(w,0,'1,0','ew-resize')+c(-w,0,'-1,0','ew-resize'):''}${gx?c(0,h,'0,1','ns-resize'):''}${c(w,h,'1,1','nwse-resize')}<circle class="poi" data-h="r" cx="0" cy="${-h-(o.k==='table'?36:0)-26*p}" r="${7*p}" style="cursor:grab;stroke-width:${1.6*p}"/><circle class="poi-z" data-h="r" cx="0" cy="${-h-(o.k==='table'?36:0)-26*p}" r="${16*p}" style="cursor:grab"/></g>`;
+}
+function dessiner(S=salle(tmp?.v)){
+  const s=S.O.find(o=>o.k==='salle'),f=document.activeElement?.closest?.('#plan [data-o]')?.dataset.o;
+  $('monde').innerHTML=`<g class="plan">${dessinSalle(s)}<rect class="grille" width="${s.w}" height="${s.h}" fill="url(#g1)"/>${contenu(S)}${dessinEchelle(s)}</g>${reperes.map(([x1,y1,x2,y2])=>`<path class="rep" d="M${x1} ${y1}L${x2} ${y2}" style="stroke-width:${1.2/cam.k}"/>`).join('')}${poignees(S)}`;
+  if(f)[...$('monde').querySelectorAll('[data-o]')].find(g=>g.dataset.o===f)?.focus({preventScroll:true});
+  $('plan').classList.toggle('modif',mode==='plan');cadrer();
+}
+function cadrer(){
+  $('monde').setAttribute('transform',`translate(${cam.x} ${cam.y}) scale(${cam.k})`);$('plan').classList.toggle('loin',cam.k<.31);$('plan').classList.toggle('moyen',cam.k<.38);
+  $('z-pc').textContent=Math.round(cam.k*200)+' %';
+}
+function ajuster(tout){
+  const b=$('plan').getBoundingClientRect(),s=objets().find(o=>o.k==='salle')||BASE[0];if(!b.width)return;const bas=compact()?0:44;
+  const kl=(b.width-40)/(s.w+32),kt=Math.min(kl,(b.height-30-bas)/(s.h+60));cam.k=tout?kt:Math.min(kl,.75);
+  cam.x=(b.width-s.w*cam.k)/2;cam.y=tout?(b.height-bas-(s.h+30)*cam.k)/2:compact()?46:22;camPrete=true;dessiner();
+}
+function zoomer(k,cx,cy){const b=$('plan').getBoundingClientRect();cx??=b.width/2;cy??=b.height/2;k=Math.max(.08,Math.min(4,k));const f=k/cam.k;cam.x=cx-(cx-cam.x)*f;cam.y=cy-(cy-cam.y)*f;cam.k=k;mode==='plan'&&sel.length?dessiner():cadrer()}
+/* Garde la salle dans la vue */
+function resserrer(){
+  const b=$('plan').getBoundingClientRect(),s=objets().find(o=>o.k==='salle')||BASE[0],f=(v,t,n)=>n+110>t?Math.min(56,Math.max(t-n-56,v)):(t-n)/2;
+  cam.x=f(cam.x,b.width,s.w*cam.k);cam.y=f(cam.y,b.height,s.h*cam.k);cadrer();
+}
+function montrer(ids){
+  const S=salle(),l=ids.map(i=>S.O.find(o=>o.id===i)).filter(Boolean),b=$('plan').getBoundingClientRect();if(!l.length||!b.width)return;
+  const c=cadre(l),x1=c.x1*cam.k+cam.x,x2=c.x2*cam.k+cam.x,y1=c.y1*cam.k+cam.y,y2=c.y2*cam.k+cam.y;
+  if(x1<20||y1<20||x2>b.width-20||y2>b.height-20){cam.x=b.width/2-c.cx*cam.k;cam.y=b.height/2-c.cy*cam.k;resserrer()}
+}
+
+/* ---------- Réservations ---------- */
+const correspond=(r,S)=>{const n=norm(recherche);if(!n)return true;const c=n.replace(/\D/g,'');return norm([r.nom,r.prenom,r.nom,r.note].join(' ')).includes(n)||(c.length>3&&String(r.tel||'').replace(/\D/g,'').includes(c))||r.tables.some(i=>norm(S.parId.get(i)?.num)===n.replace(/^table\s*/,''))};
+const FILTRES=[['aplacer','À placer',r=>r.statut!=='annulee'&&!r.tables.length],['places','Placés',r=>r.tables.length],['attente','À confirmer',r=>r.statut==='attente'],['tous','Tous',r=>r.statut!=='annulee'],['annulees','Annulés',r=>r.statut==='annulee']];
+function peindreListe(S){
+  $('filtres').innerHTML=FILTRES.map(([k,n,f])=>{const c=S.L.filter(f).length;return c||k!=='attente'&&k!=='annulees'||filtre===k?`<button data-f="${k}" aria-pressed="${filtre===k}">${n} <b>${c}</b></button>`:''}).join('');
+  const f=recherche?()=>true:FILTRES.find(x=>x[0]===filtre)[2],v={prio:r=>r.prio||9999,nom:r=>norm(r.nom),pers:r=>-r.pers,table:r=>r.tables.length?cleNum(nums(r.tables,S.parId)):'zz'}[tri];
+  const l=S.L.filter(r=>f(r)&&correspond(r,S)).sort((a,b)=>{const x=v(a),y=v(b);return x<y?-1:x>y?1:a.prio-b.prio});
+  $('corps').innerHTML=l.map(r=>`<tr data-r="${esc(r.id)}" class="${selR===r.id?'on ':''}${r.statut==='annulee'?'ann':''}"><td class="pr">${r.prio||''}</td><td class="qui"><b>${esc(r.nom)}</b> <span>${esc(r.prenom)}</span><small class="mini">${r.telv?`<em title="Téléphone à vérifier">${esc(r.tel)}</em>`:esc(r.tel||'Sans téléphone')}${r.heure?' · '+esc(r.heure):''}${r.arrive?' · <i class="ok">Arrivé</i>':r.statut==='attente'?' · <i class="att">À confirmer</i>':''}</small></td><td class="large">${r.telv?`<em>${esc(r.tel)}</em>`:esc(r.tel||'')}</td><td class="pe">${r.pers}</td><td class="tb">${r.statut==='annulee'?'':`<input id="tb-${esc(r.id)}" value="${esc(nums(r.tables,S.parId))}" placeholder="–" aria-label="Table de ${esc(complet(r))}" autocomplete="off">`}</td><td class="large">${libelleStatut(r)}</td><td class="large">${esc([r.heure,r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')
+    ||`<tr class="vide"><td colspan="7">${!pret()?'Chargement des réservations…':recherche?'Aucun résultat.':filtre==='aplacer'&&S.actives.length?'Tout le monde est placé.':'Rien à afficher ici.'}</td></tr>`;
+}
+
+/* ---------- Panneau de propriétés ---------- */
+const B=(a,t,c='',i='')=>`<button data-a="${a}" class="${c}">${i?ico(i):''}${t}</button>`;
+const champ=(id,l,v,type='number',x='')=>`<label>${l}<input id="${id}" type="${type}" value="${esc(v)}" ${x}></label>`;
+function propService(S){
+  const r=selR&&S.L.find(x=>x.id===selR);
+  if(r){
+    let o=`<div class="tete"><h2>${esc(complet(r))}</h2>${B('fermer','','nu','fermer')}</div><p class="gros">${pl(r.pers,'personne')}<span>Priorité ${r.prio||'–'}</span></p>
+    <dl><dt>Téléphone</dt><dd>${r.tel?`${esc(r.tel)}${r.telv?' <em>à vérifier</em>':''}`:'Non renseigné'}</dd><dt>Statut</dt><dd>${libelleStatut(r)}</dd>${r.heure?`<dt>Heure</dt><dd>${esc(r.heure)}</dd>`:''}<dt>Table</dt><dd><b>${esc(nums(r.tables,S.parId))||'À placer'}</b>${r.tables.length?` (${pl(r.places,'place')})`:''}</dd>${r.note?`<dt>Remarque</dt><dd>${esc(r.note)}</dd>`:''}</dl>`;
+    if(r.statut==='annulee')return o+`<div class="pile">${B('retablir','Rétablir la réservation','p')}${B('modifier','Modifier')}${B('effacer','Effacer définitivement','d')}</div>`;
+    if(r.tables.length&&r.places<r.pers)o+=`<p class="avis">Il manque ${pl(r.pers-r.places,'place')} : ajoute des chaises ou une table voisine.</p>`;
+    if(choix){
+      const s=choix.reduce((a,i)=>a+(S.parId.get(i)?.s||0),0),pris=[...new Set(choix.flatMap(i=>S.sur.get(i)||[]))].filter(x=>x.id!==r.id);
+      o+=`<h3>Choix de la table</h3>`;
+      if(choix.length){o+=`<p class="gros">Table ${esc(nums(choix,S.parId))}<span>${s} places pour ${r.pers}</span></p>`;
+        if(pris.length)o+=`<p class="avis">Déjà attribuée à ${esc(pris.map(x=>`${complet(x)} (${x.pers})`).join(', '))}.</p><div class="pile">${B('prendre','Prendre cette table','p')}${B('vider','Choisir une autre table')}</div>`;
+        else o+=`${s<r.pers?`<p class="avis">Capacité insuffisante : il manque ${pl(r.pers-s,'place')}. Touche une table voisine pour l’ajouter.</p>`:''}<div class="pile">${B('attribuer',s<r.pers?'Attribuer quand même':'Attribuer','p')}${B('vider','Effacer le choix')}</div>`}
+      else{const c=conseils(r,S);o+=`<p>Touche une ou plusieurs tables sur le plan${c.length?', ou prends une proposition :':'.'}</p><div class="pile">${c.map(x=>`<button data-ids="${esc(x.ids.join())}" class="prop"><b>${esc(nums(x.ids,S.parId))}</b><span>${x.s} places</span></button>`).join('')}</div>`}
+      if(r.tables.length)o+=`<div class="pile">${B('garder','Garder la table actuelle')}</div>`;
+    }else o+=`<div class="pile">${B('arrive',r.arrive?'Annuler l’arrivée':'Marquer arrivé','p')}${B('changer','Changer de table')}${B('liberer','Libérer la table')}</div>`;
+    return o+`<div class="pile bas">${B('modifier','Modifier la réservation')}${B('annulerR','Annuler la réservation','d')}</div>`;
+  }
+  const ts=sel.map(i=>S.parId.get(i)).filter(Boolean);
+  if(ts.length){
+    const s=ts.reduce((a,t)=>a+t.s,0),l=[...new Set(ts.flatMap(t=>S.sur.get(t.id)))];
+    let o=`<div class="tete"><h2>Table ${esc(nums(ts.map(t=>t.id),S.parId))}</h2>${B('fermer','','nu','fermer')}</div><p class="gros">${pl(s,'place')}<span>${l.length?'':'Libre'}</span></p>`;
+    if(l.length)return o+`<p class="avis">Double réservation. Ouvre un groupe pour le déplacer :</p><div class="pile">${l.map(x=>`<button data-r="${esc(x.id)}" class="prop"><b>${esc(complet(x))}</b><span>${x.pers} pers.</span></button>`).join('')}</div>`;
+    const p=S.aPlacer.filter(x=>x.pers<=s&&x.pers>s/2).slice(0,6);
+    return o+`${p.length?`<h3>Groupes adaptés, par priorité</h3><div class="pile">${p.map(x=>`<button data-pose="${esc(x.id)}" class="prop"><b>${esc(complet(x))}</b><span>${x.pers} pers.</span></button>`).join('')}</div>`:'<p>Aucun groupe à placer ne correspond à cette taille.</p>'}<div class="pile bas">${B('nouveauIci','Nouvelle réservation ici')}</div>`;
+  }
+  const n=S.aPlacer[0],pc=S.cap?S.occ/S.cap*100:0;
+  return`<h2>Occupation de la salle</h2><div class="jauge"><i style="width:${pc.toFixed(1)}%"></i></div><dl class="chiffres"><dt>Places au total</dt><dd>${S.cap}</dd><dt>Places occupées</dt><dd>${S.occ}</dd><dt>Places restantes</dt><dd>${S.placesLibres}</dd><dt>Tables libres</dt><dd>${S.libres.length} sur ${S.T.length}</dd><dt>Couverts placés</dt><dd>${S.assis} sur ${S.couverts}</dd>${S.arrives.length?`<dt>Groupes arrivés</dt><dd>${S.arrives.length} sur ${S.actives.length}</dd>`:''}</dl>
+  ${S.alertes.length?`<h3>À corriger</h3><div class="pile">${S.alertes.map(a=>`<button data-r="${esc(a.b)}" class="avis">${esc(a.txt)}</button>`).join('')}</div>`:''}
+  ${n?`<h3>Prochain groupe à placer</h3><p>${esc(complet(n))}, ${pl(n.pers,'personne')}</p><div class="pile">${B('suivant','Placer ce groupe','p')}</div>`:''}`;
+}
+function propPlan(S){
+  const l=sel.map(i=>S.O.find(o=>o.id===i)).filter(Boolean);
+  if(!l.length){const s=S.O.find(o=>o.k==='salle'),c=chevauchements(S.O);
+    return`<h2>Salle</h2><div class="g">${champ('p-W','Largeur (cm)',s.w,'number','min="300" max="6000" step="10"')}${champ('p-H','Profondeur (cm)',s.h,'number','min="300" max="6000" step="10"')}</div><p class="mut">Les cotes sont estimées d’après ton schéma. Corrige-les quand tu auras les vraies mesures.</p>${c.size?`<p class="avis">${pl(c.size,'objet')} se chevauchent (contour rouge).</p>`:''}<h3>Gestes</h3><ul class="mut"><li>Glisser un objet pour le déplacer</li><li>Maj + clic, ou l’outil Zone, pour en choisir plusieurs</li><li>Flèches pour ajuster de 5 cm, Suppr pour effacer</li><li>Molette pour se déplacer, Ctrl + molette pour zoomer</li></ul>`}
+  if(l.length===1){const o=l[0],T=o.k==='table';
+    return`<div class="tete"><h2>${T?'Table '+esc(o.num):TYPES[o.k][0]}</h2>${B('fermer','','nu','fermer')}</div><div class="g">
+    ${T?champ('p-num','Numéro',o.num,'text','maxlength="6" autocomplete="off"')+champ('p-s','Places',o.s,'number','min="1" max="60"'):`<div class="w">${champ('p-n','Nom affiché',o.n||'','text','maxlength="24" autocomplete="off"')}</div>`}
+    ${T||['buffet','zone','pilier'].includes(o.k)?`<label class="w">Forme<select id="p-f">${(T?Object.entries(FORMES):[['rect','Rectangulaire'],['rond','Ronde']]).map(([k,n])=>`<option value="${k}"${(o.f||'rect')===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
+    ${champ('p-w',o.k==='cloison'?'Longueur (cm)':'Largeur (cm)',Math.round(o.w),'number','min="5" max="5000" step="5"')}${champ('p-h',o.k==='cloison'?'Épaisseur (cm)':'Profondeur (cm)',Math.round(o.h),'number','min="5" max="5000" step="5"')}
+    ${champ('p-r','Rotation (°)',Math.round(o.r||0),'number','step="15"')}<div class="deux">${B('tourner','90°','','tourner')}</div>
+    ${champ('p-x','Position X (cm)',Math.round(o.x),'number','step="5"')}${champ('p-y','Position Y (cm)',Math.round(o.y),'number','step="5"')}</div>
+    ${T&&o.f==='rect'?`<label class="case"><input type="checkbox" id="p-bouts"${o.bouts?' checked':''}> Une chaise à chaque bout</label>`:''}
+    ${T&&S.sur.get(o.id).length?`<p class="avis">Attribuée à ${esc(S.sur.get(o.id).map(complet).join(', '))}.</p>`:''}
+    <div class="pile bas">${B('dupliquer','Dupliquer','','copier')}${B('supprimer','Supprimer','d','poubelle')}</div>`}
+  const T=l.filter(o=>o.k==='table'),g=T.length&&T.every(t=>t.g&&t.g===T[0].g),unites=new Set(l.map(o=>o.g||o.id)).size;
+  const bt=(a,i,t)=>`<button data-a="${a}" class="ic" title="${t}" aria-label="${t}">${ico(i)}</button>`;
+  return`<div class="tete"><h2>${g&&T.length===l.length?'Tables assemblées '+esc(nums(T.map(t=>t.id),S.parId)):pl(l.length,'objet')}</h2>${B('fermer','','nu','fermer')}</div>${T.length?`<p class="gros">${pl(T.reduce((a,t)=>a+t.s,0),'place')}<span>${pl(T.length,'table')}</span></p>`:''}
+  ${T.length>1?`<h3>Grand groupe</h3>${g?`<div class="pile">${B('separer','Séparer les tables','p','separer')}</div>`:`<div class="pile">${B('asmH','Assembler côte à côte','p','assembler')}${B('asmV','Assembler l’une sous l’autre')}${B('asm0','Assembler sans déplacer')}</div>`}`:''}
+  ${unites>1?`<h3>Aligner</h3><div class="rang">${bt('al-g','ag','Aligner à gauche')}${bt('al-cx','acx','Centrer horizontalement')}${bt('al-d','ad','Aligner à droite')}${bt('al-h','ah','Aligner en haut')}${bt('al-cy','acy','Centrer verticalement')}${bt('al-b','ab','Aligner en bas')}</div>
+  <h3>Espacer</h3><div class="rang">${bt('rep-x','rh','Répartir à égale distance en largeur')}${bt('rep-y','rv','Répartir à égale distance en hauteur')}<label class="esp">Écart (cm)<input id="p-ecart" type="number" value="60" min="0" max="1000" step="5"></label></div><div class="deux">${B('esp-x','Appliquer en largeur')}${B('esp-y','En hauteur')}</div>`:''}
+  <div class="pile bas">${B('tourner','Pivoter de 90°','','tourner')}${B('dupliquer','Dupliquer','','copier')}${B('supprimer','Supprimer','d','poubelle')}</div>`;
+}
+
+/* ---------- Rendu général ---------- */
+const saisieDans=id=>{const a=document.activeElement;return a?.closest?.('#'+id)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.type!=='search'};
+function rendre(force){
+  const S=salle(tmp?.v);
+  sel=sel.filter(i=>S.O.some(o=>o.id===i));if(selR&&!R.has(selR)){selR=null;choix=null}if(choix)choix=choix.filter(i=>S.parId.has(i));
+  if(!camPrete)ajuster();else dessiner(S);
+  if(saisieDans('corps')&&!force)aRafraichir=true;else peindreListe(S);
+  if(saisieDans('props')&&!force)aRafraichir=true;else $('props').innerHTML=!pret()?`<p class="mut">${sauvegarde==='absente'?'Ouvre cette page dans claude.ai avec ton compte pour voir les réservations.':'Chargement…'}</p>`:mode==='plan'?propPlan(S):propService(S);
+  const cle=[mode,selR,...sel].join();if(cle!==rendre.cle){rendre.cle=cle;$('props').scrollTop=0}
+  document.body.className=['m-'+mode,'v-'+vue,tableau?'tableau':'',selR||sel.length?'choisi':'',choix?'pose':''].join(' ');
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));document.querySelectorAll('[data-vue]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vue===vue));document.querySelectorAll('[data-outil]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.outil===outil));
+  $('b-annuler').disabled=!passe.length;$('b-annuler').title=passe.length?'Annuler : '+passe.at(-1).libelle:'Annuler';$('b-retablir').disabled=!futur.length;
+  document.querySelectorAll('[data-besoin]').forEach(b=>b.disabled=sel.length<+b.dataset.besoin);$('b-tableau').setAttribute('aria-pressed',tableau);
+  const e=evenement();$('ev-nom').textContent=e.nom;$('b-liste-n').textContent=S.aPlacer.length?` (${S.aPlacer.length})`:'';
+  $('resume').innerHTML=pret()?`<span><b>${S.aPlacer.length}</b> à placer </span><span><b>${S.couverts}</b> couverts </span><span><b>${S.placesLibres}</b> places libres</span>`:'';
+  peindreEtat();
+}
+const ETATS={chargement:['Chargement…','a'],ok:['Enregistré','o'],envoi:['Enregistrement…','a'],attente:['Hors ligne, nouvel essai…','e'],lecture:['Lecture seule','e'],absente:['Non connecté','e']};
+function peindreEtat(){const[t,c]=ETATS[sauvegarde];$('etat').textContent=t;$('etat').className=c}
+surChange=q=>{if(q==='etat')return peindreEtat();if(q==='evenement'){sel=[];selR=null;choix=null;camPrete=false;vus=false;peindreMenuEv()}if(geste)return aRafraichir=true;rendre();if(q!=='etat')peindreMenuEv();reprendreFiche()};
+let minuteur,action=null;
+surMessage=(t,a)=>{action=a?.[1]||null;$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!a;$('toast').lastElementChild.textContent=a?.[0]||'';$('toast').hidden=false;clearTimeout(minuteur);minuteur=setTimeout(()=>$('toast').hidden=true,a?8000:4500)};
+$('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;action?.()};
+let vus=false;
+document.addEventListener('focusout',()=>setTimeout(()=>{if(aRafraichir&&!geste&&!saisieDans('corps')&&!saisieDans('props')){aRafraichir=false;rendre()}}));
+
+/* ---------- Attribution ---------- */
+function choisirR(id,poser){
+  const S=salle(),r=S.L.find(x=>x.id===id);if(!r)return;
+  if(mode==='plan')mode='service';selR=id;sel=[];choix=r.statut!=='annulee'&&(poser||!r.tables.length)?[]:null;
+  if(!tableau)vue='plan';document.activeElement?.blur?.();rendre(true);montrer(r.tables.length?r.tables:choix?conseils(r,S)[0]?.ids||[]:[]);
+}
+/* Refuse toute double réservation ; prendre=true remet l'ancien groupe « à placer » */
+function attribuer(id,ids,prendre){
+  const S=salle(),r=S.L.find(x=>x.id===id);if(!r)return false;
+  const autres=[...new Set(ids.flatMap(i=>S.sur.get(i)||[]))].filter(x=>x.id!==id);
+  if(autres.length&&!prendre){surMessage(`Table déjà attribuée à ${autres.map(x=>x.nom).join(', ')}.`);return false}
+  const ops=[{t:'r',id,v:{tables:ids}},...autres.map(x=>({t:'r',id:x.id,v:{tables:x.tables.filter(i=>!ids.includes(i))}}))];
+  const txt=ids.length?`${r.nom}, table ${nums(ids,S.parId)}`:`${r.nom} remis à placer`;
+  selR=null;sel=[];choix=null;const ok=faire(ops,txt);
+  if(ok){const n=salle().aPlacer[0];surMessage(txt,ids.length&&n&&!tableau?[`Suivant : ${n.nom}`,()=>choisirR(n.id,true)]:['Annuler',annuler])}
+  rendre(true);return ok;
+}
+function toucher(id,ajout){
+  if(!pret())return;const S=salle();
+  if(mode==='plan'){const e=ensemble(id,S.T);sel=ajout?(sel.includes(id)?sel.filter(i=>!e.includes(i)):[...sel,...e]):e;return rendre(true)}
+  if(!S.parId.has(id)){if(!choix){selR=null;sel=[];rendre(true)}return}
+  const e=ensemble(id,S.T);
+  if(choix){choix=choix.includes(id)?choix.filter(i=>!e.includes(i)):[...choix,...e.filter(i=>!choix.includes(i))];return rendre(true)}
+  const l=[...new Set(e.flatMap(i=>S.sur.get(i)))];
+  if(l.length===1){selR=l[0].id;sel=[]}else{selR=null;sel=e}rendre(true);
+}
+
+/* ---------- Édition du plan ---------- */
+const patch=(l,f)=>Object.fromEntries(l.map(o=>[o.id,f(o)]));
+const modif=(l,f,txt)=>faire([{t:'p',v:patch(l,f)}],txt)&&rendre(true);
+const choisis=()=>{const O=objets();return sel.map(i=>O.find(o=>o.id===i)).filter(o=>o&&o.k!=='salle')};
+const numLibre=(T,n=1)=>{const p=new Set(T.map(t=>norm(t.num)));const r=[];for(let i=1;r.length<n;i++)if(!p.has(String(i))&&i>Math.max(0,...T.map(t=>parseInt(t.num)||0)))r.push(String(i));return r};
+function centreVue(){const b=$('plan').getBoundingClientRect(),s=objets().find(o=>o.k==='salle'),lim=(v,m)=>Math.round(Math.max(60,Math.min(m-60,v))/5)*5;return[lim((b.width/2-cam.x)/cam.k,s.w),lim((b.height/2-cam.y)/cam.k,s.h)]}
+function ajouter(o){const[x,y]=centreVue(),id='x'+nouvelId();if(o.k==='table')o.num=numLibre(objets().filter(t=>t.k==='table'))[0];if(faire([{t:'p',v:{[id]:{x,y,r:0,...o}}}],o.k==='table'?`Table ${o.num} ajoutée`:`${TYPES[o.k][0]} ajouté`)){sel=[id];outil='select';rendre(true)}}
+function dupliquer(){
+  const l=choisis();if(!l.length)return;const nT=numLibre(objets().filter(t=>t.k==='table'),l.filter(o=>o.k==='table').length),v={},g=new Map,c=cadre(l),s=objets().find(o=>o.k==='salle'),dx=c.x2+40<s.w?40:-40,dy=c.y2+40<s.h?40:-40;
+  for(const{id,av,...o}of l){const n='x'+nouvelId();if(o.k==='table')o.num=nT.shift();if(o.g){if(!g.has(o.g))g.set(o.g,nouvelId());o.g=g.get(o.g)}v[n]={...o,x:o.x+dx,y:o.y+dy}}
+  if(faire([{t:'p',v}],pl(l.length,'objet')+' en double')){sel=Object.keys(v);rendre(true)}
+}
+function supprimer(){
+  const l=choisis(),S=salle(),occ=l.filter(o=>S.sur.get(o.id)?.length);if(!l.length)return;
+  if(occ.length)return surMessage(`Table ${nums(occ.map(o=>o.id),S.parId)} occupée : libère-la avant de la supprimer.`);
+  if(faire([{t:'p',v:patch(l,()=>null)}],pl(l.length,'objet')+' en moins')){sel=[];rendre(true);surMessage(`${l.length>1?pl(l.length,'objet')+' supprimés':l[0].k==='table'?`Table ${l[0].num} supprimée`:'Élément supprimé'}`,['Annuler',annuler])}
+}
+function tourner(d=90){
+  const l=choisis();if(!l.length)return;const c=cadre(l),a=rad(d);
+  modif(l,o=>{const u=o.x-c.cx,v=o.y-c.cy;return{x:Math.round(c.cx+u*Math.cos(a)-v*Math.sin(a)),y:Math.round(c.cy+u*Math.sin(a)+v*Math.cos(a)),r:((o.r||0)+d+360)%360}},'Rotation');
+}
+/* Un assemblage de tables se déplace comme un seul bloc */
+const unites=l=>{const m=new Map;for(const o of l){const k=o.g||o.id;m.set(k,[...(m.get(k)||[]),o])}return[...m.values()].map(l=>({l,c:cadre(l)}))};
+function aligner(k){
+  const U=unites(choisis()),c=cadre(U.flatMap(u=>u.l)),v={};
+  for(const u of U){const dx={g:c.x1-u.c.x1,cx:c.cx-u.c.cx,d:c.x2-u.c.x2}[k]||0,dy={h:c.y1-u.c.y1,cy:c.cy-u.c.cy,b:c.y2-u.c.y2}[k]||0;u.l.forEach(o=>v[o.id]={x:o.x+dx,y:o.y+dy})}
+  faire([{t:'p',v}],'Alignement')&&rendre(true);
+}
+function espacer(axe,ecart){
+  const x=axe==='x',U=unites(choisis()).sort((a,b)=>x?a.c.cx-b.c.cx:a.c.cy-b.c.cy),n=U.length;if(n<2)return;
+  const T=x?'w':'h',d=x?'x1':'y1',total=x?U[n-1].c.x2-U[0].c.x1:U[n-1].c.y2-U[0].c.y1;
+  if(ecart==null){if(n<3)return surMessage('Il faut au moins trois objets pour répartir.');ecart=(total-U.reduce((a,u)=>a+u.c[T],0))/(n-1)}
+  let p=U[0].c[d];const v={};for(const u of U){const k=p-u.c[d];u.l.forEach(o=>v[o.id]=x?{x:o.x+k,y:o.y}:{x:o.x,y:o.y+k});p+=u.c[T]+ecart}
+  faire([{t:'p',v}],'Espacement')&&rendre(true);
+}
+function assembler(sens){
+  const l=choisis().filter(o=>o.k==='table');if(l.length<2)return;const S=salle(),s=S.O.find(o=>o.k==='salle'),g=nouvelId(),v={};
+  const occ=[...new Set(l.flatMap(t=>S.sur.get(t.id)))];
+  if(occ.length>1)return surMessage(`Ces tables sont à des groupes différents : ${occ.map(r=>r.nom).join(', ')}.`);
+  l.forEach(o=>v[o.id]={g,av:o.av||{x:o.x,y:o.y,r:o.r||0}});
+  if(sens){
+    const x=sens==='x',ref=l.reduce((a,b)=>b.s>a.s?b:a),n=l.map(o=>({...o,r:o.f==='rond'?o.r||0:ref.r||0})).sort((a,b)=>x?a.x-b.x||a.y-b.y:a.y-b.y||a.x-b.x),c=cadre(l),D=n.map(o=>cadre([o])),L=D.reduce((a,d)=>a+(x?d.w:d.h),0),E=Math.max(...D.map(d=>x?d.h:d.w));
+    const max=x?s.w:s.h,maxE=x?s.h:s.w,deb=x?c.x1:c.y1,fin=x?c.x2:c.y2,cen=x?c.cx:c.cy;
+    let p=fin>max-25?max-L:deb<25?0:cen-L/2;p=Math.max(0,Math.min(max-L,p));const q=Math.max(E/2+38,Math.min(maxE-E/2-38,x?(ref.y):(ref.x)));
+    const collee=!x&&(ref.x+cadre([{...ref}]).w/2>s.w-10||ref.x-cadre([ref]).w/2<10)?ref.x:q;
+    n.forEach((o,i)=>{const t=x?D[i].w:D[i].h;Object.assign(v[o.id],x?{x:Math.round(p+t/2),y:Math.round(q),r:o.r}:{x:Math.round(collee),y:Math.round(p+t/2),r:o.r});p+=t});
+  }
+  const ops=[{t:'p',v}];if(occ.length)ops.push({t:'r',id:occ[0].id,v:{tables:[...new Set([...occ[0].tables,...l.map(t=>t.id)])]}});
+  if(faire(ops,'Tables assemblées')){sel=l.map(t=>t.id);rendre(true);const ch=chevauchements(objets());surMessage(sel.some(i=>ch.has(i))?'Tables assemblées. Elles touchent un autre objet : déplace le bloc.':'Tables assemblées.',['Annuler',annuler])}
+}
+function separer(){
+  const G=new Set(choisis().map(o=>o.g).filter(Boolean)),l=objets().filter(o=>G.has(o.g));if(!l.length)return surMessage('Ces tables ne sont pas assemblées.');
+  if(modif(l,o=>({...(o.av?{x:o.av.x,y:o.av.y,r:o.av.r}:{}),g:null,av:null}),'Tables séparées'),true)surMessage('Tables séparées, remises à leur place.',['Annuler',annuler]);
+}
+
+/* ---------- Actions du panneau ---------- */
+const ACTIONS={
+  fermer(){selR=null;sel=[];choix=null},attribuer(){return attribuer(selR,choix)},prendre(){return attribuer(selR,choix,true)},vider(){choix=[]},garder(){choix=null},
+  changer(){choix=[]},liberer(){return attribuer(selR,[])},modifier(){return fiche(selR)},suivant(){const n=salle().aPlacer[0];return n&&choisirR(n.id,true)},
+  arrive(){const r=R.get(selR);faire([{t:'r',id:selR,v:{arrive:!r.arrive}}],`${r.nom} ${r.arrive?'non arrivé':'arrivé'}`)},
+  annulerR(){const r=R.get(selR),id=selR;selR=null;choix=null;if(faire([{t:'r',id,v:{statut:'annulee',tables:[],arrive:false}}],`Annulation de ${r.nom}`))surMessage(`Réservation ${r.nom} annulée, table libérée.`,['Annuler',annuler])},
+  retablir(){const r=R.get(selR);if(faire([{t:'r',id:selR,v:{statut:'ok'}}],`${r.nom} rétabli`)){choix=[];filtre='aplacer'}},
+  effacer(){const r=R.get(selR),id=selR;selR=null;if(faire([{t:'r',id,v:null}],`${r.nom} effacé`))surMessage(`${r.nom} effacé.`,['Annuler',annuler])},
+  nouveauIci(){return fiche(null,sel)},dupliquer,supprimer,tourner(){tourner(90)},asmH(){assembler('x')},asmV(){assembler('y')},asm0(){assembler()},separer,
+  'rep-x'(){espacer('x')},'rep-y'(){espacer('y')},'esp-x'(){espacer('x',+$('p-ecart').value||0)},'esp-y'(){espacer('y',+$('p-ecart').value||0)}};
+$('props').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.r)return choisirR(d.r);if(d.pose)return attribuer(d.pose,[...sel]);if(d.ids)return attribuer(selR,d.ids.split(','));
+  if(d.a?.startsWith('al-'))return aligner(d.a.slice(3));
+  if(d.a in ACTIONS){const x=ACTIONS[d.a]();if(x===undefined)rendre(true)}
+});
+$('props').addEventListener('change',e=>{
+  const i=e.target.id,v=e.target.value.trim(),n=+v,O=objets(),o=choisis()[0],refus=t=>{surMessage(t);aRafraichir=false;rendre(true)};
+  if(i==='p-W'||i==='p-H'){if(!(n>=300&&n<=6000))return refus('Entre 300 et 6000 cm.');return modif([O.find(x=>x.k==='salle')],()=>i==='p-W'?{w:n}:{h:n},'Dimensions de la salle')}
+  if(!o||i==='p-ecart')return;
+  if(i==='p-num'){if(!v||/[\s,;+/&]/.test(v))return refus('Numéro sans espace ni signe, par exemple 12 ou 12B.');if(O.some(x=>x.k==='table'&&x.id!==o.id&&norm(x.num)===norm(v)))return refus(`La table ${v} existe déjà.`);return modif([o],()=>({num:v.toUpperCase()}),`Table ${o.num} renumérotée`)}
+  if(i==='p-n')return modif([o],()=>({n:v}),'Nom modifié');
+  if(i==='p-s')return n>=1&&n<=60?modif([o],()=>({s:Math.round(n)}),'Nombre de places'):refus('Entre 1 et 60 places.');
+  if(i==='p-f'){const m=Math.max(o.w,o.h);return modif([o],()=>v==='rond'&&o.k==='table'?{f:v,w:Math.min(m,180),h:Math.min(m,180)}:v==='tete'?{f:v,w:Math.max(o.w,300),h:Math.min(o.h,90)}:o.f==='rond'&&o.k==='table'?{f:v,h:70}:{f:v},'Forme modifiée')}
+  if(i==='p-bouts')return modif([o],()=>({bouts:e.target.checked}),'Chaises en bout');
+  if(i==='p-r')return modif([o],()=>({r:((n%360)+360)%360}),'Rotation');
+  if(!Number.isFinite(n)||v==='')return refus('Valeur incorrecte.');
+  if(i==='p-w'||i==='p-h')return n>=5&&n<=5000?modif([o],()=>({[i[2]]:n}),'Dimensions'):refus('Entre 5 et 5000 cm.');
+  if(i==='p-x'||i==='p-y')return modif([o],()=>({[i[2]]:n}),'Position');
+});
+$('props').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
+
+/* ---------- Gestes : déplacer, redimensionner, zoomer ---------- */
+let geste=null;const doigts=new Map;
+const monde=e=>{const b=$('plan').getBoundingClientRect();return[(e.clientX-b.left-cam.x)/cam.k,(e.clientY-b.top-cam.y)/cam.k]};
+let image=0;const plusTard=()=>{image||=requestAnimationFrame(()=>{image=0;if(geste)dessiner()})};
+$('plan').addEventListener('pointerdown',e=>{
+  if(document.activeElement&&document.activeElement!==document.body&&/INPUT|SELECT/.test(document.activeElement.tagName))document.activeElement.blur();
+  doigts.set(e.pointerId,[e.clientX,e.clientY]);$('plan').setPointerCapture(e.pointerId);
+  if(doigts.size===2){tmp=null;reperes=[];const[a,b]=[...doigts.values()];geste={t:'pince',d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:cam.k,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};return dessiner()}
+  if(doigts.size>2)return;
+  const sous=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.closest('#plan [data-o]')),cible=sous?.closest('[data-o]').dataset.o,h=e.shiftKey?null:e.target.closest('[data-h]')?.dataset.h,[x,y]=monde(e),pan=outil==='main'||espace||e.button===1;
+  geste={t:'pan',x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,cible,maj:e.shiftKey,bouge:false};
+  if(mode!=='plan'||pan||!pret())return;
+  if(h){const o=choisis()[0];geste=h==='r'?{...geste,t:'tourne',o}:{...geste,t:'taille',o,s:h.split(',').map(Number)};return}
+  if(cible){geste={...geste,t:'deplace',wx:x,wy:y};return}
+  if(e.pointerType==='mouse'||outil==='multi')geste={...geste,t:'cadre',wx:x,wy:y,avant:e.shiftKey||outil==='multi'?[...sel]:[]};
+});
+$('plan').addEventListener('pointermove',e=>{
+  if(!doigts.has(e.pointerId)||!geste)return;doigts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(geste.t==='pince'){if(doigts.size<2)return;const[a,b]=[...doigts.values()],r=$('plan').getBoundingClientRect(),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];cam.x+=m[0]-geste.m[0];cam.y+=m[1]-geste.m[1];geste.m=m;return zoomer(geste.k*Math.hypot(a[0]-b[0],a[1]-b[1])/geste.d,m[0]-r.left,m[1]-r.top)}
+  const dx=e.clientX-geste.x,dy=e.clientY-geste.y;if(!geste.bouge&&Math.hypot(dx,dy)<(e.pointerType==='mouse'?4:9))return;
+  if(!geste.bouge){geste.bouge=true;if(geste.t==='deplace'){const en=ensemble(geste.cible,objets().filter(o=>o.k==='table'));if(!sel.includes(geste.cible))sel=geste.maj?[...sel,...en]:en;geste.l=choisis();geste.c=cadre(geste.l);const S=new Set(sel);geste.autres=objets().filter(o=>!S.has(o.id)&&o.k!=='salle').map(o=>cadre([o]));const s=objets().find(o=>o.k==='salle');geste.autres.push({x1:0,x2:s.w,cx:s.w/2,y1:0,y2:s.h,cy:s.h/2,w:s.w,h:s.h})}}
+  const[x,y]=monde(e);
+  if(geste.t==='pan'){cam.x=geste.cx+dx;cam.y=geste.cy+dy;return cadrer()}
+  if(geste.t==='deplace'){
+    let mx=Math.round((x-geste.wx)/5)*5,my=Math.round((y-geste.wy)/5)*5;const c=geste.c,seuil=7/cam.k;reperes=[];
+    if(!e.altKey)for(const[axe,brut]of[['x',x-geste.wx],['y',y-geste.wy]]){ // repères d'alignement
+      let best=null;for(const a of geste.autres)for(const p of[axe+'1','c'+axe,axe+'2'])for(const q of[axe+'1','c'+axe,axe+'2']){if((p[0]==='c')!==(q[0]==='c'))continue;const d=a[q]-(c[p]+brut);if(Math.abs(d)<seuil&&(!best||Math.abs(d)<Math.abs(best.d)))best={d,v:a[q],a}}
+      if(best){axe==='x'?mx=brut+best.d:my=brut+best.d;geste['rep'+axe]=best}else geste['rep'+axe]=null}
+    if(geste.repx){const b=geste.repx;reperes.push([b.v,Math.min(b.a.y1,c.y1+my),b.v,Math.max(b.a.y2,c.y2+my)])}if(geste.repy){const b=geste.repy;reperes.push([Math.min(b.a.x1,c.x1+mx),b.v,Math.max(b.a.x2,c.x2+mx),b.v])}
+    tmp={mouvement:true,v:new Map(geste.l.map(o=>[o.id,{x:Math.round(o.x+mx),y:Math.round(o.y+my)}]))};return plusTard();
+  }
+  if(geste.t==='tourne'){const o=geste.o,pas=e.shiftKey?1:15;tmp={v:new Map([[o.id,{r:((Math.round((Math.atan2(y-o.y,x-o.x)*180/Math.PI+90)/pas)*pas)%360+360)%360}]])};return plusTard()}
+  if(geste.t==='taille'){
+    const o=geste.o,[sx,sy]=geste.s,[lx,ly]=versLocal(o,x,y),pas=v=>Math.round(v/5)*5,min=o.k==='table'?40:5;let w=sx?Math.max(min,pas(sx*lx+o.w/2)):o.w,h=sy?Math.max(min,pas(sy*ly+o.h/2)):o.h;
+    if(o.f==='rond'&&o.k==='table')w=h=sx?w:h;const[nx,ny]=versMonde(o,sx*(w-o.w)/2,sy*(h-o.h)/2);
+    tmp={v:new Map([[o.id,{w,h,x:Math.round(nx*2)/2,y:Math.round(ny*2)/2}]])};return plusTard();
+  }
+  if(geste.t==='cadre'){const x1=Math.min(x,geste.wx),x2=Math.max(x,geste.wx),y1=Math.min(y,geste.wy),y2=Math.max(y,geste.wy);
+    const T=objets(),d=T.filter(o=>o.k!=='salle').filter(o=>{const c=cadre([o]);return c.x1>=x1&&c.x2<=x2&&c.y1>=y1&&c.y2<=y2}).flatMap(o=>o.k==='table'?ensemble(o.id,T.filter(t=>t.k==='table')):[o.id]);
+    sel=[...new Set([...geste.avant,...d])];dessiner();$('monde').insertAdjacentHTML('beforeend',`<rect class="lasso" x="${x1}" y="${y1}" width="${x2-x1}" height="${y2-y1}" style="stroke-width:${1.2/cam.k}"/>`)}
+});
+function finGeste(e){
+  doigts.delete(e.pointerId);if(!geste)return;const g=geste;
+  if(g.t==='pince'){if(!doigts.size)geste=null;return}
+  geste=null;reperes=[];const t=tmp;tmp=null;
+  if(e.type==='pointercancel')return rendre(true);
+  if(!g.bouge){if(g.cible)toucher(g.cible,g.maj||outil==='multi');else if(!g.maj&&!choix&&g.t!=='tourne'&&g.t!=='taille'){sel=[];selR=null;rendre(true)}else rendre(true);return}
+  if(t){const v=Object.fromEntries(t.v);faire([{t:'p',v}],{deplace:'Déplacement',tourne:'Rotation',taille:'Dimensions'}[g.t])}
+  rendre(true);
+}
+$('plan').addEventListener('pointerup',finGeste);$('plan').addEventListener('pointercancel',finGeste);
+$('plan').addEventListener('wheel',e=>{e.preventDefault();const b=$('plan').getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomer(cam.k*Math.exp(-e.deltaY/250),e.clientX-b.left,e.clientY-b.top);else{cam.x-=e.shiftKey?e.deltaY:e.deltaX;cam.y-=e.shiftKey?0:e.deltaY;cadrer()}},{passive:false});
+$('z-moins').onclick=()=>zoomer(cam.k/1.25);$('z-plus').onclick=()=>zoomer(cam.k*1.25);$('z-pc').onclick=()=>ajuster(false);$('z-tout').onclick=()=>ajuster(true);
+let largeur=0;const ro=new ResizeObserver(()=>{const w=$('plan').clientWidth;if(w&&Math.abs(w-largeur)>60&&!geste){largeur=w;ajuster(false)}else if(w&&camPrete&&!geste)resserrer()});ro.observe($('plan'));
+
+/* ---------- Clavier ---------- */
+addEventListener('keydown',e=>{
+  const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),champ=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
+  if(document.querySelector('dialog[open]'))return;
+  if(c&&k==='z'&&!champ){e.preventDefault();return e.shiftKey?retablir():annuler()}if(c&&k==='y'&&!champ){e.preventDefault();return retablir()}
+  if(champ)return;
+  if(k==='escape'){sel=[];selR=null;choix=null;return rendre(true)}
+  const o=e.target.closest?.('#plan [data-o]');if(o&&(k==='enter'||k===' ')){e.preventDefault();return toucher(o.dataset.o,e.shiftKey)}
+  if(k===' '&&!/BUTTON|SUMMARY/.test(e.target.tagName)){e.preventDefault();espace=true;return}
+  if(k==='+'||k==='=')return zoomer(cam.k*1.25);if(k==='-')return zoomer(cam.k/1.25);
+  if(mode!=='plan')return;
+  if(c&&k==='a'){e.preventDefault();sel=objets().filter(x=>x.k==='table').map(x=>x.id);return rendre(true)}if(c&&k==='d'){e.preventDefault();return dupliquer()}if(c&&k==='g'){e.preventDefault();return e.shiftKey?separer():assembler()}
+  if(k==='delete'||k==='backspace'){e.preventDefault();return supprimer()}if(k==='r'&&!c)return tourner(90);
+  const d={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}[k];if(d&&sel.length){e.preventDefault();const p=e.shiftKey?25:5;modif(choisis(),o=>({x:o.x+d[0]*p,y:o.y+d[1]*p}),'Déplacement')}
+});
+addEventListener('keyup',e=>{if(e.key===' ')espace=false});
+
+/* ---------- Barres et liste ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'),d=b?.dataset||{};
+  document.querySelectorAll('details.menu[open]').forEach(m=>{if(!m.contains(e.target)||b)m.open=false});
+  if(d.mode){mode=d.mode;selR=null;choix=null;sel=[];outil='select';tableau=false;vue='plan';rendre(true)}
+  if(d.vue){vue=d.vue;rendre(true)}if(d.outil){outil=d.outil;rendre()}
+  if(d.modele){const[,w,h,s,f]=MODELES[+d.modele];ajouter({k:'table',w,h,s,f})}
+  if(d.type){const[n,w,h]=TYPES[d.type];ajouter({k:d.type,n:['cloison','pilier','banquette','porte'].includes(d.type)?'':n,w,h,f:'rect'})}
+  if(d.ev&&d.ev!==ev){if(enCours||fileAttente.length)return surMessage('Enregistrement en cours, réessaie dans un instant.');ouvrir(d.ev)}
+});
+$('menu-tables').innerHTML=MODELES.map((m,i)=>`<button data-modele="${i}">${m[0]}<small>${m[1]} × ${m[2]} cm</small></button>`).join('');
+$('menu-elements').innerHTML=Object.entries(TYPES).map(([k,t])=>`<button data-type="${k}">${t[0]}<small>${t[1]} × ${t[2]} cm</small></button>`).join('');
+$('b-annuler').onclick=annuler;$('b-retablir').onclick=retablir;$('b-dup').onclick=dupliquer;$('b-tour').onclick=()=>tourner(90);$('b-sup').onclick=supprimer;$('b-asm').onclick=()=>assembler('x');$('b-sep').onclick=separer;
+$('b-ajout').onclick=()=>fiche(null);$('b-tableau').onclick=()=>{tableau=!tableau;if(tableau){mode='service';filtre='tous'}rendre(true)};
+$('x-pdf').onclick=exporterPdf;$('x-png').onclick=exporterImage;$('x-xls').onclick=exporterExcel;$('x-imp').onclick=()=>$('fichier').click();
+$('q').addEventListener('input',e=>{recherche=e.target.value.trim();rendre()});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=$('corps').querySelector('[data-r]');if(r&&recherche)choisirR(r.dataset.r)}});
+$('tri').addEventListener('change',e=>{tri=e.target.value;rendre()});
+$('filtres').addEventListener('click',e=>{const f=e.target.closest('button')?.dataset.f;if(f){filtre=f;rendre(true)}});
+$('corps').addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r&&e.target.tagName!=='INPUT')choisirR(r.dataset.r)});
+$('corps').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
+$('corps').addEventListener('change',e=>{
+  const id=e.target.closest('[data-r]').dataset.r,S=salle(),{ids,non}=lireTables(e.target.value,S.T);aRafraichir=true;
+  if(non.length)return surMessage(`Table ${non.join(', ')} introuvable sur le plan.`);
+  const autres=ids.flatMap(i=>S.sur.get(i)).filter(x=>x.id!==id);
+  if(autres.length)return surMessage(`Table ${e.target.value.trim()} déjà attribuée à ${autres[0].nom}.`,['Voir',()=>{choisirR(id,true);choix=ids;rendre(true)}]);
+  attribuer(id,ids);
+});
+
+/* ---------- Fiche réservation ---------- */
+const CHAMPS=['nom','prenom','pers','tables','tel','heure','prio','statut','note'];
+function fiche(id,ids,val){
+  const S=salle(),r=id&&S.L.find(x=>x.id===id);ficheId=r?.id||null;
+  const v=val||{nom:r?.nom,prenom:r?.prenom,pers:r?.pers,tel:r?.tel,heure:r?.heure,prio:r?.prio||Math.max(0,...S.L.map(x=>x.prio))+1,statut:r?.statut||'ok',note:r?.note,tables:nums(ids||r?.tables||[],S.parId),telv:r?.telv};
+  CHAMPS.forEach(k=>$('f-'+k).value=v[k]??'');$('f-telv').checked=!!v.telv;$('f-titre').textContent=r?'Modifier la réservation':'Nouvelle réservation';$('f-err').hidden=true;$('fiche').showModal();if(!compact())$('f-nom').focus();return true;
+}
+document.querySelectorAll('[data-ferme]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();const g=k=>$('f-'+k).value.trim(),S=salle(),err=t=>{$('f-err').textContent=t;$('f-err').hidden=false},{ids,non}=lireTables(g('tables'),S.T),id=ficheId||nouvelId();
+  if(!g('nom'))return err('Il manque le nom.');if(!(+g('pers')>=1))return err('Il manque le nombre de personnes.');
+  if(non.length)return err(`Table ${non.join(', ')} introuvable sur le plan.`);
+  const pris=ids.flatMap(i=>S.sur.get(i)).filter(x=>x.id!==id);if(pris.length&&g('statut')!=='annulee')return err(`Table déjà attribuée à ${pris[0].nom}. Choisis-en une autre ou laisse vide.`);
+  const o={nom:g('nom').toUpperCase(),prenom:g('prenom'),pers:Math.round(+g('pers')),tel:g('tel'),telv:$('f-telv').checked,heure:g('heure'),prio:Math.max(1,Math.round(+g('prio')||1)),statut:g('statut'),note:g('note'),tables:g('statut')==='annulee'?[]:ids};
+  if(!faire([{t:'r',id,v:o}],ficheId?`${o.nom} modifié`:`${o.nom} ajouté`))return err('Pas enregistré. Réessaie dans un instant.');
+  $('fiche').close();surMessage(ficheId?`${o.nom} modifié.`:`${o.nom} ajouté, priorité ${o.prio}.`,['Annuler',annuler]);choisirR(id);
+});
+
+/* ---------- Événements ---------- */
+const dateFr=d=>{const[a,m,j]=String(d||'').split('-').map(Number);return a?new Date(a,m-1,j).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):''};
+function peindreMenuEv(){$('menu-ev').innerHTML=evenements().map(e=>`<button data-ev="${esc(e.id)}" aria-pressed="${e.id===ev}">${esc(e.nom)}<small>${dateFr(e.date)}</small></button>`).join('')+'<hr><button id="ev-ren">Renommer cet événement</button><button id="ev-new">Nouvel événement</button>'}
+let evNouveau=true;
+$('menu-ev').addEventListener('click',e=>{const i=e.target.closest('button')?.id;if(!['ev-new','ev-ren'].includes(i))return;evNouveau=i==='ev-new';$('ev-titre').textContent=evNouveau?'Nouvel événement':'Renommer l’événement';$('ev-f-nom').value=evNouveau?'':evenement().nom;$('ev-f-date').value=evNouveau?'':evenement().date||'';$('ev-info').hidden=!evNouveau;$('ev-dlg').showModal()});
+$('ev-form').addEventListener('submit',e=>{
+  e.preventDefault();const nom=$('ev-f-nom').value.trim(),date=$('ev-f-date').value;if(!nom||!date)return;const id=evNouveau?'e'+nouvelId():ev,ops=[{t:'e',id,v:{nom,date}}];
+  if(evNouveau){const v={};for(const k in P)v[k]=P[k]===null?null:{...P[k]};ops.push({t:'p',ev:id,v})}
+  if(!faire(ops,'Événement',true))return;$('ev-dlg').close();
+  if(evNouveau){const attendre=()=>enCours||fileAttente.length?setTimeout(attendre,120):ouvrir(id);attendre()}else rendre(true);
+});
+
+/* ---------- Import ---------- */
+$('fichier').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;if(!pret())return surMessage('Les données ne sont pas encore chargées.');
+  try{const x=await lireFichier(f);if(x.erreur)return surMessage(x.erreur);importe=x.ops;$('i-ok').hidden=!x.ops.length;
+    $('i-txt').innerHTML=`<p><b>${x.nv}</b> à ajouter, <b>${x.md}</b> à mettre à jour.</p><p>Les groupes absents du fichier restent dans la liste.</p>${x.ig?`<p class="avis">${pl(x.ig,'ligne')} sans nombre de personnes ou en double : non importé.</p>`:''}${x.non.length?`<p class="avis">Table inconnue ou déjà prise, à placer à la main : ${esc(x.non.join(', '))}</p>`:''}`;$('imp').showModal();
+  }catch(err){surMessage('Ce fichier n’a pas pu être lu. Il faut un fichier .xlsx ou .csv.')}
+};
+$('i-ok').onclick=()=>{$('imp').close();if(faire(importe,'Import de la liste'))surMessage('Liste importée.',['Annuler',annuler]);rendre(true)};
+addEventListener('claude:export',e=>{const S=salle();e.detail.setRows('#table-r',S.L.map(r=>({'Priorité':r.prio,Nom:r.nom,'Prénom':r.prenom||'',Personnes:r.pers,'N° de table':nums(r.tables,S.parId),'Téléphone':r.tel||'',Statut:libelleStatut(r),Remarque:r.note||''})))});
+
+/* ---------- Démarrage ---------- */
+const chaud=window.claude?.hot;let repris=null;
+chaud?.snapshot?.(()=>({mode,vue,tableau,cam:{...cam},recherche,f:$('fiche').open?{id:ficheId,val:{...Object.fromEntries(CHAMPS.map(k=>[k,$('f-'+k).value])),telv:$('f-telv').checked}}:null}));
+function reprendreFiche(){if(repris&&pret()){const f=repris;repris=null;fiche(f.id,null,f.val)}}
+const reprendre=d=>{if(d){if(d.mode)mode=d.mode;if(d.vue)vue=d.vue;tableau=!!d.tableau;if(d.recherche)$('q').value=recherche=d.recherche;repris=d.f}rendre()};
+if(chaud?.ready)chaud.ready(reprendre);else reprendre(chaud?.data);
+window.claude?.use?.('downloads').then(x=>telech=x);
+demarrer();
