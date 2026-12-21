@@ -40,3 +40,10 @@
 - Un nouvel événement copie le plan en cours et part d'une liste vide.
 - Tables assemblées : déplacées et attribuées comme un bloc, remises à leur place quand on les sépare.
 - Impression : par le PDF A4 (plan et liste).
+
+## Phase 3 : retours du restaurant
+
+- Le restaurant renumérote lui-même : outil « Numéroter » (toucher les tables dans l'ordre, échange si le numéro est pris).
+- Pendant l'attribution, les tables occupées restent lisibles (nom agrandi en vue éloignée, bulle au survol).
+- Rendu plus réaliste : chaises à dossier, ombres, sol carrelé, mobilier ton bois, buffet garni. Couleurs à ajuster sur photos.
+- Filtres « Tél. à vérifier » et « Pas arrivés », compte à rebours avant l'événement.

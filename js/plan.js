@@ -49,7 +49,9 @@ function touche(a,b){
 const chevauchements=O=>{const l=O.filter(o=>!['salle','porte','zone'].includes(o.k)),r=new Set;for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)if((l[i].k==='table'||l[j].k==='table')&&!(l[i].g&&l[i].g===l[j].g)&&touche(l[i],l[j])){r.add(l[i].id);r.add(l[j].id)}return r};
 
 /* ---------- Dessin ---------- */
-const chaise=(x,y,a,l=1)=>`<path class="ch" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${l.toFixed(2)} 1)" d="M-19 -2V-24Q-19 -29 -14 -29H14Q19 -29 19 -24V-2ZM-17 -35H17Q20 -35 20 -32H-20Q-20 -35 -17 -35Z"/>`;
+const chaise=(x,y,a,l=1)=>`<g class="ch" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${l.toFixed(2)} 1)"><path d="M-18 -2V-23Q-18 -30 -11 -30H11Q18 -30 18 -23V-2Z"/><path class="cd" d="M-19 -31Q0 -36 19 -31V-35Q0 -41 -19 -35Z"/></g>`;
+// Ombre portée, toujours vers le bas à droite quelle que soit la rotation
+const ombre=o=>{const a=rad(-(o.r||0)),x=5*Math.cos(a)-8*Math.sin(a),y=5*Math.sin(a)+8*Math.cos(a);return forme(o).replace('class="c"',`class="om" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"`)};
 function chaises(t,voisins){
   const{w,h,s,f}=t,rang=(n,len,g)=>Array.from({length:n},(_,i)=>g(-len/2+len*(i+.5)/n,Math.min(1,(len/n-4)/40))).join('');
   const cote={h:n=>rang(n,w,(p,l)=>chaise(p,-h/2,0,l)),b:n=>rang(n,w,(p,l)=>chaise(p,h/2,180,l)),g:n=>rang(n,h,(p,l)=>chaise(-w/2,p,-90,l)),d:n=>rang(n,h,(p,l)=>chaise(w/2,p,90,l))};
@@ -75,15 +77,17 @@ function forme(o){
 /* i : {cls, l1, nom, bas, alerte, voisins, titre, image} */
 function dessinTable(t,i){
   const horiz=Math.abs(Math.cos(rad(t.r)))>.7,L=(t.f==='rond'?.84:1)*(horiz?t.w:t.h)-(t.f==='tete'?t.h*2:8),H=horiz?t.h:t.w,dx=t.f==='tete'?t.h*.95:0;
-  const n=i.nom||'',max=t.w>250?26:19,fs=n?Math.max(8,Math.min(max,L/(n.length*.47))):0,force=n&&(n.length*fs*(i.image?.55:.49)>L)?` textLength="${L.toFixed(0)}" lengthAdjust="spacingAndGlyphs"`:'';
-  const serre=H<66,y1=n?(serre?-10:-12):-1;
-  return`<g class="t ${i.cls}" data-o="${esc(t.id)}" transform="translate(${t.x} ${t.y}) rotate(${t.r||0})" tabindex="0" role="button" aria-label="${esc(i.titre)}">${chaises(t,i.voisins)}${forme(t)}<g transform="translate(${dx} 0) rotate(${-(t.r||0)})"><text class="no" y="${y1}">${esc(i.l1)}</text>${n?`<text class="nm" y="${y1+fs*.55+8}" font-size="${fs.toFixed(1)}"${force}>${esc(n)}</text>`:''}<text class="pp" y="${n?y1+fs*.55+(serre?21:24):17}">${esc(i.bas)}</text></g>${i.alerte?`<g class="al" transform="rotate(${-(t.r||0)}) translate(${(horiz?t.w:t.h)/2-6} ${-H/2+6})"><circle r="13"/><text y="6">!</text></g>`:''}</g>`;
+  const n=i.nom||'',gros=i.gros&&n,max=gros?Math.min(H*.42,34):t.w>250?26:19,fs=n?Math.max(8,Math.min(max,L/(n.length*.47))):0,force=n&&(n.length*fs*(i.image?.55:.49)>L)?` textLength="${L.toFixed(0)}" lengthAdjust="spacingAndGlyphs"`:'';
+  const serre=H<66,y1=gros?-(23+fs*.72)/2+16:n?(serre?-10:-12):-1,yn=gros?y1+5+fs*.72:y1+fs*.55+8;
+  return`<g class="t ${i.cls}" data-o="${esc(t.id)}" transform="translate(${t.x} ${t.y}) rotate(${t.r||0})" tabindex="0" role="button" aria-label="${esc(i.titre)}">${chaises(t,i.voisins)}${ombre(t)}${forme(t)}<g transform="translate(${dx} 0) rotate(${-(t.r||0)})"><text class="no" y="${y1}">${esc(i.l1)}</text>${n?`<text class="nm" y="${yn.toFixed(1)}" font-size="${fs.toFixed(1)}"${force}>${esc(n)}</text>`:''}<text class="pp" y="${n?y1+fs*.55+(serre?21:24):17}">${esc(i.bas)}</text></g>${i.alerte?`<g class="al" transform="rotate(${-(t.r||0)}) translate(${(horiz?t.w:t.h)/2-6} ${-H/2+6})"><circle r="13"/><text y="6">!</text></g>`:''}</g>`;
 }
 function dessinElement(o,cls=''){
   let c=forme(o),lab=o.n;
   if(o.k==='porte'){const double=o.w>=130,l=double?o.w/2:o.w,x=-o.w/2,y=-o.h/2;c=`<rect class="zone-clic" x="${x}" y="${y}" width="${o.w}" height="${o.h}"/><rect class="baie" x="${x}" y="${y-16}" width="${o.w}" height="16"/>`+(double?`<path class="vant" d="M${x} ${y}V${y+l}M${-x} ${y}V${y+l}"/><path class="arc" d="M${x} ${y+l}A${l} ${l} 0 0 0 0 ${y}A${l} ${l} 0 0 0 ${-x} ${y+l}"/>`:`<path class="vant" d="M${x} ${y}V${y+l}"/><path class="arc" d="M${x} ${y+l}A${l} ${l} 0 0 0 ${-x} ${y}"/>`)}
+  if(['buffet','bar','dj'].includes(o.k))c=ombre(o)+c;
+  if(o.k==='dj'&&Math.max(o.w,o.h)>=150){const v=o.h>o.w,d=Math.max(o.w,o.h)*.3,r=Math.min(Math.min(o.w,o.h)*.36,42);c+=[-d,d].map(p=>`<circle class="fin" cx="${v?0:p}" cy="${v?p:0}" r="${r}"/><circle class="fin" cx="${v?0:p}" cy="${v?p:0}" r="${r*.3}"/>`).join('')}
   if(o.k==='bar')c+=`<rect class="fin" x="${-o.w/2+8}" y="${-o.h/2+8}" width="${o.w-16}" height="${Math.max(0,o.h-16)}"/>`;
-  if(o.k==='buffet')c+=o.f==='rond'?`<ellipse class="fin" rx="${Math.max(0,o.w/2-55)}" ry="${Math.max(0,o.h/2-55)}"/><ellipse class="fin" rx="${o.w/2-8}" ry="${o.h/2-8}"/>`:`<rect class="fin" x="${-o.w/2+12}" y="${-o.h/2+12}" width="${Math.max(0,o.w-24)}" height="${Math.max(0,o.h-24)}"/>`;
+  if(o.k==='buffet')c+=o.f==='rond'?`<ellipse class="fin" rx="${Math.max(0,o.w/2-55)}" ry="${Math.max(0,o.h/2-55)}"/><ellipse class="fin" rx="${o.w/2-8}" ry="${o.h/2-8}"/>${o.w>=200&&o.h>=200?Array.from({length:Math.max(6,Math.round(Math.PI*(o.w+o.h)/2/85))},(_,i)=>{const a=i/Math.max(6,Math.round(Math.PI*(o.w+o.h)/2/85))*2*Math.PI;return`<circle class="fin plat" cx="${(Math.cos(a)*(o.w/2-31)).toFixed(1)}" cy="${(Math.sin(a)*(o.h/2-31)).toFixed(1)}" r="16"/>`}).join(''):''}`:`<rect class="fin" x="${-o.w/2+12}" y="${-o.h/2+12}" width="${Math.max(0,o.w-24)}" height="${Math.max(0,o.h-24)}"/>`;
   if(o.k==='banquette')c+=`<path class="fin" d="M${-o.w/2} ${-o.h/2+11}H${o.w/2}"/>`;
   const haut=o.k==='porte'?o.h/2+24:o.k==='zone'?7:8,fs=o.k==='buffet'?34:o.k==='porte'?20:26;
   return`<g class="e ${o.k} ${cls}" data-o="${esc(o.id)}" transform="translate(${o.x} ${o.y}) rotate(${o.r||0})">${c}${lab?`<text transform="rotate(${-(o.r||0)})" y="${haut}" font-size="${fs}">${esc(lab)}</text>`:''}</g>`;
