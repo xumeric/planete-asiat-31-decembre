@@ -20,7 +20,7 @@ function contenu(S,{image}={}){
   const conseil=choix&&r&&!choix.length?new Set(conseils(r,S).flatMap(c=>c.ids)):null,parG=new Map;
   S.T.forEach(t=>t.g&&parG.set(t.g,[...(parG.get(t.g)||[]),t]));
   const deja=new Set,memes=new Set;S.actives.forEach(x=>deja.has(x.nom)?memes.add(x.nom):deja.add(x.nom)); // homonymes : on ajoute l'initiale
-  const ordre={zone:0,porte:1,cloison:2,pilier:2};
+  const ordre={zone:0,porte:1,cloison:2,pilier:2,fenetre:2,plante:4,texte:5};
   const rang=o=>o.k==='pilier'&&o.f==='rond'?4:ordre[o.k]??3,E=S.O.filter(o=>o.k!=='table'&&o.k!=='salle').sort((a,b)=>rang(a)-rang(b)).map(o=>dessinElement(o,(chev.has(o.id)?'chev ':'')+(!image&&sel.includes(o.id)?'sel':''))).join('');
   const T=S.T.map(t=>{
     const l=S.sur.get(t.id),cls=[statutDe(l)],n=l.reduce((a,x)=>a+x.pers,0);
@@ -82,6 +82,7 @@ function peindreListe(S){
 
 /* ---------- Panneau de propriétés ---------- */
 const B=(a,t,c='',i='')=>`<button data-a="${a}" class="${c}">${i?ico(i):''}${t}</button>`;
+const liste=(id,lab,l,v,cl='')=>`<label class="${cl}">${lab}<select id="${id}">${l.map(([k,n])=>`<option value="${k}"${v===k?' selected':''}>${n}</option>`).join('')}</select></label>`;
 const champ=(id,l,v,type='number',x='')=>`<label>${l}<input id="${id}" type="${type}" value="${esc(v)}" ${x}></label>`;
 function propService(S){
   const r=selR&&S.L.find(x=>x.id===selR);
@@ -118,20 +119,31 @@ function propPlan(S){
   if(outil==='numero')return`<div class="tete"><h2>Numéroter les tables</h2>${B('finNum','','nu','fermer')}</div><div class="g"><label class="w">Prochain numéro<input id="p-prochain" value="${esc(prochain)}" maxlength="6" autocomplete="off"></label></div><p class="mut">Touche les tables dans l’ordre voulu : chacune prend ce numéro, puis le compteur avance tout seul.</p><p class="mut">Si le numéro est déjà porté par une autre table, les deux échangent. Les réservations restent sur leur table.</p><div class="pile">${B('finNum','Terminer','p')}</div>`;
   const l=sel.map(i=>S.O.find(o=>o.id===i)).filter(Boolean);
   if(!l.length){const s=S.O.find(o=>o.k==='salle'),c=chevauchements(S.O);
-    return`<h2>Salle</h2><div class="g">${champ('p-W','Largeur (cm)',s.w,'number','min="300" max="6000" step="10"')}${champ('p-H','Profondeur (cm)',s.h,'number','min="300" max="6000" step="10"')}</div><p class="mut">Les cotes sont estimées d’après ton schéma. Corrige-les quand tu auras les vraies mesures.</p>${c.size?`<p class="avis">${pl(c.size,'objet')} se chevauchent (contour rouge).</p>`:''}<h3>Gestes</h3><ul class="mut"><li>Glisser un objet pour le déplacer</li><li>Maj + clic, ou l’outil Zone, pour en choisir plusieurs</li><li>Flèches pour ajuster de 5 cm, Suppr pour effacer</li><li>Molette pour se déplacer, Ctrl + molette pour zoomer</li></ul>`}
-  if(l.length===1){const o=l[0],T=o.k==='table';
+    return`<h2>Salle</h2><div class="g">${champ('p-W','Largeur (cm)',s.w,'number','min="300" max="6000" step="10"')}${champ('p-H','Profondeur (cm)',s.h,'number','min="300" max="6000" step="10"')}</div><p class="mut">Les cotes sont estimées d’après ton schéma. Corrige-les quand tu auras les vraies mesures.</p>${c.size?`<p class="avis">${pl(c.size,'objet')} se chevauchent (contour rouge).</p>`:''}<h3>Gestes</h3><ul class="mut"><li>« Élément » ouvre la bibliothèque : banquettes, buffets droits, ronds ou en arc, colonnes, plantes…</li><li>Touche un objet pour régler sa forme, sa matière et ses chaises</li><li>Glisser un objet pour le déplacer</li><li>Maj + clic, ou l’outil Zone, pour en choisir plusieurs</li><li>Flèches pour ajuster de 5 cm, Suppr pour effacer</li><li>Molette pour se déplacer, Ctrl + molette pour zoomer</li></ul>`}
+  if(l.length===1){const o=l[0],T=o.k==='table',arc=o.f==='arc',R=T&&(!o.f||o.f==='rect'||o.f==='box'),A=o.f==='box'?'b':o.sa||'',Z=o.f==='box'?'b':o.sb||'';
+    const fo=T?Object.entries(FORMES):(FORME_DE[o.k]||[]).map(k=>[k,k==='rect'&&['pilier','zone','jeux'].includes(o.k)?'Rectangulaire':FORMES_E[k]]),noms=l=>l.map(k=>[k,MATIERES[k]]);
+    const aspect=[T||o.k==='chaise'?liste('p-ch',T?'Chaises':'Modèle',Object.entries(CHAISES),o.ch||'cuir',T&&R?'':'w'):'',
+      R?liste('p-sa','Grand côté 1',Object.entries(COTES),A)+liste('p-sb','Grand côté 2',Object.entries(COTES),Z):'',
+      R&&(A==='b'||Z==='b')?liste('p-m','Couleur des banquettes',noms(MAT_DE.table),o.m||'bordeaux','w'):'',
+      !T&&MAT_DE[o.k]?liste('p-m',o.k==='banquette'?'Couleur':'Matière',noms(MAT_DE[o.k]),matiere(o),'w'):'',
+      o.k==='buffet'?liste('p-d','Garniture',Object.entries(GARNIS),GARNIS[o.d]?o.d:arc||o.f==='rond'?'plats':'bacs','w'):''].join('');
     return`<div class="tete"><h2>${T?'Table '+esc(o.num):TYPES[o.k][0]}</h2>${B('fermer','','nu','fermer')}</div><div class="g">
-    ${T?champ('p-num','Numéro',o.num,'text','maxlength="6" autocomplete="off"')+champ('p-s','Places',o.s,'number','min="1" max="60"'):`<div class="w">${champ('p-n','Nom affiché',o.n||'','text','maxlength="24" autocomplete="off"')}</div>`}
-    ${T||['buffet','zone','pilier'].includes(o.k)?`<label class="w">Forme<select id="p-f">${(T?Object.entries(FORMES):[['rect','Rectangulaire'],['rond','Ronde']]).map(([k,n])=>`<option value="${k}"${(o.f||'rect')===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
-    ${champ('p-w',o.k==='cloison'?'Longueur (cm)':'Largeur (cm)',Math.round(o.w),'number','min="5" max="5000" step="5"')}${champ('p-h',o.k==='cloison'?'Épaisseur (cm)':'Profondeur (cm)',Math.round(o.h),'number','min="5" max="5000" step="5"')}
+    ${T?champ('p-num','Numéro',o.num,'text','maxlength="6" autocomplete="off"')+champ('p-s','Places',o.s,'number','min="1" max="60"'):`<div class="w">${champ('p-n',o.k==='texte'?'Texte affiché':'Nom affiché',o.n||'','text','maxlength="24" autocomplete="off"')}</div>`}
+    ${fo.length>1?liste('p-f','Forme',fo,o.f==='box'?'rect':o.f||'rect','w'):''}
+    ${champ('p-w',arc?'Largeur du cercle (cm)':o.k==='cloison'?'Longueur (cm)':'Largeur (cm)',Math.round(o.w),'number','min="5" max="5000" step="5"')}${champ('p-h',arc?'Hauteur du cercle (cm)':o.k==='cloison'?'Épaisseur (cm)':o.k==='texte'?'Hauteur (cm)':'Profondeur (cm)',Math.round(o.h),'number','min="5" max="5000" step="5"')}
+    ${arc?champ('p-a','Ouverture (°)',Math.round(arcA(o)),'number','min="20" max="360" step="5"')+champ('p-e','Épaisseur (cm)',Math.round(arcE(o)),'number','min="6" max="1000" step="5"'):''}
     ${champ('p-r','Rotation (°)',Math.round(o.r||0),'number','step="15"')}<div class="deux">${B('tourner','90°','','tourner')}</div>
     ${champ('p-x','Position X (cm)',Math.round(o.x),'number','step="5"')}${champ('p-y','Position Y (cm)',Math.round(o.y),'number','step="5"')}</div>
-    ${T&&o.f==='rect'?`<label class="case"><input type="checkbox" id="p-bouts"${o.bouts?' checked':''}> Une chaise à chaque bout</label>`:''}
+    ${arc?'<p class="mut">L’arc suit un cercle complet : règle sa taille, puis l’ouverture et l’épaisseur. Fais-le pivoter pour l’orienter.</p>':''}
+    ${aspect?`<h3>Aspect</h3><div class="g">${aspect}</div>`:''}
+    ${R?`<label class="case"><input type="checkbox" id="p-bouts"${o.bouts?' checked':''}> Une chaise à chaque bout</label>`:''}
+    ${o.k==='banquette'&&arc?`<label class="case"><input type="checkbox" id="p-inv"${o.inv?' checked':''}> Dossier du côté intérieur</label>`:''}
     ${T&&S.sur.get(o.id).length?`<p class="avis">Attribuée à ${esc(S.sur.get(o.id).map(complet).join(', '))}.</p>`:''}
     <div class="pile bas">${B('dupliquer','Dupliquer','','copier')}${B('supprimer','Supprimer','d','poubelle')}</div>`}
   const T=l.filter(o=>o.k==='table'),g=T.length&&T.every(t=>t.g&&t.g===T[0].g),unites=new Set(l.map(o=>o.g||o.id)).size;
   const bt=(a,i,t)=>`<button data-a="${a}" class="ic" title="${t}" aria-label="${t}">${ico(i)}</button>`;
   return`<div class="tete"><h2>${g&&T.length===l.length?'Tables assemblées '+esc(nums(T.map(t=>t.id),S.parId)):pl(l.length,'objet')}</h2>${B('fermer','','nu','fermer')}</div>${T.length?`<p class="gros">${pl(T.reduce((a,t)=>a+t.s,0),'place')}<span>${pl(T.length,'table')}</span></p>`:''}
+  ${T.length?`<div class="g">${liste('p-chs','Chaises des tables choisies',[['','Ne pas changer'],...Object.entries(CHAISES)],'','w')}</div>`:''}
   ${T.length>1?`<h3>Grand groupe</h3>${g?`<div class="pile">${B('separer','Séparer les tables','p','separer')}</div>`:`<div class="pile">${B('asmH','Assembler côte à côte','p','assembler')}${B('asmV','Assembler l’une sous l’autre')}${B('asm0','Assembler sans déplacer')}</div>`}`:''}
   ${unites>1?`<h3>Aligner</h3><div class="rang">${bt('al-g','ag','Aligner à gauche')}${bt('al-cx','acx','Centrer horizontalement')}${bt('al-d','ad','Aligner à droite')}${bt('al-h','ah','Aligner en haut')}${bt('al-cy','acy','Centrer verticalement')}${bt('al-b','ab','Aligner en bas')}</div>
   <h3>Espacer</h3><div class="rang">${bt('rep-x','rh','Répartir à égale distance en largeur')}${bt('rep-y','rv','Répartir à égale distance en hauteur')}<label class="esp">Écart (cm)<input id="p-ecart" type="number" value="60" min="0" max="1000" step="5"></label></div><div class="deux">${B('esp-x','Appliquer en largeur')}${B('esp-y','En hauteur')}</div>`:''}
@@ -279,10 +291,18 @@ $('props').addEventListener('change',e=>{
     if(autre){if(faire([{t:'p',v:{[o.id]:{num:autre.num},[autre.id]:{num:o.num}}}],'Numéros échangés'))surMessage(`Les tables ${o.num} et ${autre.num} ont échangé leurs numéros.`,['Annuler',annuler]);aRafraichir=false;return rendre(true)}return modif([o],()=>({num:v.toUpperCase()}),`Table ${o.num} renumérotée`)}
   if(i==='p-n')return modif([o],()=>({n:v}),'Nom modifié');
   if(i==='p-s')return n>=1&&n<=60?modif([o],()=>({s:Math.round(n)}),'Nombre de places'):refus('Entre 1 et 60 places.');
-  if(i==='p-f'){const m=Math.max(o.w,o.h);return modif([o],()=>v==='rond'&&o.k==='table'?{f:v,w:Math.min(m,180),h:Math.min(m,180)}:v==='tete'?{f:v,w:Math.max(o.w,300),h:Math.min(o.h,90)}:o.f==='rond'&&o.k==='table'?{f:v,h:70}:{f:v},'Forme modifiée')}
+  if(i==='p-chs')return v?modif(choisis().filter(x=>x.k==='table'),()=>({ch:v==='cuir'?'':v}),'Chaises modifiées'):0;
+  if(i==='p-ch')return modif([o],()=>({ch:v==='cuir'?'':v}),'Chaises modifiées');
+  if(i==='p-sa'||i==='p-sb'){const bx=o.f==='box';return modif([o],()=>({f:'rect',sa:i==='p-sa'?v:bx?'b':o.sa||'',sb:i==='p-sb'?v:bx?'b':o.sb||''}),'Assises modifiées')}
+  if(i==='p-m')return modif([o],()=>({m:v}),'Aspect modifié');
+  if(i==='p-d')return modif([o],()=>({d:v}),'Garniture modifiée');
+  if(i==='p-inv')return modif([o],()=>({inv:e.target.checked}),'Dossier retourné');
+  if(i==='p-f'){const m=Math.max(o.w,o.h);return modif([o],()=>v==='arc'?{f:v,w:Math.max(m,240),h:Math.max(m,240),a:o.a||120,e:o.e||Math.max(10,Math.min(o.w,o.h,110))}:o.f==='arc'?(v==='rond'?{f:v}:{f:v,w:Math.min(o.w,300),h:Math.round(arcE(o))}):v==='rond'&&o.k==='table'?{f:v,w:Math.min(m,180),h:Math.min(m,180)}:v==='tete'?{f:v,w:Math.max(o.w,300),h:Math.min(o.h,90)}:o.f==='rond'&&o.k==='table'?{f:v,h:70}:{f:v},'Forme modifiée')}
   if(i==='p-bouts')return modif([o],()=>({bouts:e.target.checked}),'Chaises en bout');
   if(i==='p-r')return modif([o],()=>({r:((n%360)+360)%360}),'Rotation');
   if(!Number.isFinite(n)||v==='')return refus('Valeur incorrecte.');
+  if(i==='p-a')return n>=20&&n<=360?modif([o],()=>({a:n}),'Ouverture de l’arc'):refus('Entre 20 et 360 degrés.');
+  if(i==='p-e')return n>=6&&n<=Math.min(o.w,o.h)/2-4?modif([o],()=>({e:n}),'Épaisseur'):refus(`Entre 6 et ${Math.floor(Math.min(o.w,o.h)/2-4)} cm pour ce cercle.`);
   if(i==='p-w'||i==='p-h')return n>=5&&n<=5000?modif([o],()=>({[i[2]]:n}),'Dimensions'):refus('Entre 5 et 5000 cm.');
   if(i==='p-x'||i==='p-y')return modif([o],()=>({[i[2]]:n}),'Position');
 });
@@ -379,12 +399,20 @@ document.addEventListener('click',e=>{
   document.querySelectorAll('details.menu[open]').forEach(m=>{if(!m.contains(e.target)||b)m.open=false});
   if(d.mode){mode=d.mode;selR=null;choix=null;sel=[];outil='select';tableau=false;vue='plan';rendre(true)}
   if(d.vue){vue=d.vue;rendre(true)}if(d.outil){outil=outil==='numero'&&d.outil==='numero'?'select':d.outil;if(outil==='numero'){sel=[];dernierNum=null}rendre(true)}
-  if(d.modele){const[,w,h,s,f]=MODELES[+d.modele];ajouter({k:'table',w,h,s,f})}
-  if(d.type){const[n,w,h]=TYPES[d.type];ajouter({k:d.type,n:['cloison','pilier','banquette','porte','jardiniere'].includes(d.type)?'':n,w,h,f:'rect'})}
+  if(d.modele){const[,w,h,s,f,x]=MODELES[+d.modele];ajouter({k:'table',w,h,s,f,...x})}
+  if(d.piece){const p=CATALOGUE.flatMap(c=>c[1]).find(x=>x[0]===d.piece);if(p)ajouter({n:'',f:'rect',...p[2]})}
   if(d.ev&&d.ev!==ev){if(enCours||fileAttente.length)return surMessage('Enregistrement en cours, réessaie dans un instant.');ouvrir(d.ev)}
 });
-$('menu-tables').innerHTML=MODELES.map((m,i)=>`<button data-modele="${i}">${m[0]}<small>${m[1]} × ${m[2]} cm</small></button>`).join('');
-$('menu-elements').innerHTML=Object.entries(TYPES).map(([k,t])=>`<button data-type="${k}">${t[0]}<small>${t[1]} × ${t[2]} cm</small></button>`).join('');
+// Vignette d'un modèle : le vrai dessin du plan, cadré sur l'objet
+function vignette(o){
+  const T=o.k==='table',m=T?58:o.k==='porte'?24:10,d={x:0,y:0,r:0,id:'',...o};let x=-o.w/2-m,y=-o.h/2-m,W=o.w+2*m,H=o.h+2*m;
+  if(o.f==='arc'&&o.a<=180){const q=rad(o.a/2);W=o.w*Math.sin(q)+2*m;x=-W/2;H=o.h/2-(o.h/2-o.e)*Math.cos(q)+2*m}
+  const c=T?dessinTable({...d,num:''},{cls:'libre',l1:'',nom:'',bas:'',voisins:[],titre:''}):dessinElement({...d,n:o.k==='texte'?'Abc':''});
+  return`<svg class="plan vg" viewBox="${x.toFixed(0)} ${y.toFixed(0)} ${W.toFixed(0)} ${H.toFixed(0)}" aria-hidden="true">${c.replace(/ (data-o|tabindex|role|aria-label)="[^"]*"/g,'')}</svg>`;
+}
+$('menu-tables').className=$('menu-elements').className='bib';
+$('menu-tables').innerHTML=`<div class="gr">${MODELES.map((m,i)=>`<button data-modele="${i}">${vignette({k:'table',w:m[1],h:m[2],s:m[3],f:m[4],...m[5]})}<span>${m[0]}</span></button>`).join('')}</div>`;
+$('menu-elements').innerHTML=CATALOGUE.map(([t,l])=>`<h4>${t}</h4><div class="gr">${l.map(([k,n,o])=>`<button data-piece="${k}">${vignette(o)}<span>${n}</span></button>`).join('')}</div>`).join('');
 $('b-annuler').onclick=annuler;$('b-retablir').onclick=retablir;$('b-dup').onclick=dupliquer;$('b-tour').onclick=()=>tourner(90);$('b-sup').onclick=supprimer;$('b-asm').onclick=()=>assembler('x');$('b-sep').onclick=separer;
 $('b-ajout').onclick=()=>fiche(null);$('b-tableau').onclick=()=>{tableau=!tableau;if(tableau){mode='service';filtre='tous'}rendre(true)};
 $('x-pdf').onclick=exporterPdf;$('x-png').onclick=exporterImage;$('x-xls').onclick=exporterExcel;$('x-imp').onclick=()=>$('fichier').click();

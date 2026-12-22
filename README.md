@@ -15,3 +15,10 @@ La page est prévue pour claude.ai (`db` pour les données partagées, `download
 **Les noms et téléphones des clients restent dans la base de la page : ne jamais les ajouter à ce dépôt.**
 
 Cadrage : `docs/superpowers/specs/2026-12-21-plan-de-salle-design.md`.
+
+## Phase 5 : kit de modification
+
+- Menu « Élément » en bibliothèque illustrée (`CATALOGUE` dans `js/plan.js`) : banquettes droites ou courbes, chaises, tabourets, buffets droits, ovales, ronds ou en arc (quart, demi-cercle, couronne), comptoirs, caisse, murs courbes, colonnes, portes, fenêtres, jardinières, plantes, écrans, textes libres.
+- Forme « arc » (`f:'arc'`, ouverture `a` en degrés, épaisseur `e` en cm) : portion de couronne inscrite dans le cadre `w × h`, centrée en haut. Les chevauchements la découpent en petits rectangles (`pieces`).
+- Tables : modèle de chaises (`ch` : cuir, `bois`, `tab`), et pour chaque grand côté chaises, banquette ou rien (`sa`, `sb` : `''`, `b`, `x`). L'ancienne forme `box` reste lue (deux banquettes).
+- Matière ou couleur par objet (`m`), garniture des buffets (`d` : bacs, plats, vide).

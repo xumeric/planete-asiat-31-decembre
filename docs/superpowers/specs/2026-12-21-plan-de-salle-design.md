@@ -55,3 +55,13 @@
 - Le buffet unique du schéma devient trois îlots ovales, une colonne traversant le plus grand. Emplacements estimés, à ajuster sur place.
 - Les plaques murales lisibles (49, 53, 54) confirment la numérotation des grandes tables.
 - Les photos ne sont ni dans ce dépôt ni dans la page.
+
+## Phase 5 : kit de modification
+
+Demande : pouvoir refaire soi-même la vraie salle (banquettes, chaises, buffets en arc ou ronds).
+
+- Bibliothèque d'éléments illustrée par famille, chaque vignette étant le vrai dessin du plan.
+- Forme en arc réglable (taille du cercle, ouverture, épaisseur) pour buffets, comptoirs, banquettes, cloisons, jardinières.
+- Par table : modèle de chaises, et chaises, banquette ou mur sur chaque grand côté ; couleur des banquettes.
+- Par objet : matière, garniture des buffets, sens du dossier des banquettes courbes.
+- Le plan de départ et les identifiants des tables ne changent pas ; les nouveaux réglages sont des champs facultatifs.
