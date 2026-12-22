@@ -68,7 +68,7 @@
 </main>
 <nav id="onglets"><button data-vue="plan">Plan</button><button data-vue="liste">Réservations<span id="b-liste-n"></span></button></nav>
 
-<dialog id="fiche" aria-labelledby="f-titre"><form id="form" method="dialog"><h2 id="f-titre">Nouvelle réservation</h2>
+<dialog id="fiche" aria-labelledby="f-titre"><form id="form" method="dialog"><div class="tete"><div><h2 id="f-titre">Nouvelle réservation</h2><p id="f-res"></p></div><button type="button" class="nu" data-ferme data-i="fermer" aria-label="Fermer"></button></div>
   <p id="f-double" class="avis" hidden></p>
   <h3>Client</h3>
   <div class="g">
@@ -88,7 +88,7 @@
   <div class="g"><label class="w">Table(s)<input id="f-tables" placeholder="ex. 53 + 54, ou vide pour placer plus tard" autocomplete="off"></label></div>
   <p id="f-cap" class="mut" hidden></p>
   <div id="f-props" class="puces"></div>
-  <p class="mut" id="f-astuce">Tu peux aussi toucher les tables sur le plan pour les choisir.</p><button type="button" id="f-pioche">Choisir sur le plan</button>
+  <p class="mut" id="f-astuce">Touche les tables sur le plan pour les choisir.</p><button type="button" id="f-pioche">Agrandir le plan pour choisir</button>
   <h3>Particularités</h3>
   <div id="f-tags" class="puces"></div>
   <div class="g"><label class="w">Remarque<textarea id="f-note" rows="2" maxlength="300" placeholder="Précision sur l’allergie, âge des enfants, demande particulière…"></textarea></label></div>

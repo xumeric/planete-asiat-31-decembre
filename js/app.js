@@ -445,7 +445,7 @@ function fiche(id,ids,val){
   const v=val||{nom:r?.nom,prenom:r?.prenom,pers:r?.pers,tel:r?.tel,heure:r?.heure,enf:r?.enf||'',acompte:r?.acompte||'',tags:r?.tags,prio:r?.prio||Math.max(0,...S.L.map(x=>x.prio))+1,statut:r?.statut||'ok',note:r?.note,tables:nums(ids||r?.tables||[],S.parId),telv:r?.telv};
   CHAMPS.forEach(k=>$('f-'+k).value=v[k]??'');$('f-telv').checked=!!v.telv;$('f-titre').textContent=r?'Modifier la réservation':'Nouvelle réservation';$('f-err').hidden=true;ficheTags=new Set(Array.isArray(v.tags)?v.tags:[]);$('f-encore').hidden=!!r;
   // Panneau à côté du plan (et non par-dessus) : on voit la salle et on touche les tables pour les choisir
-  if(mode!=='service'){mode='service';outil='select'}selR=null;choix=null;const d=$('fiche');d.classList.remove('pioche');d.style.setProperty('--haut',document.querySelector('header').offsetHeight+'px');if(!d.open)d.show();d.scrollTop=0;ficheAide();if(!compact())$('f-nom').focus();return true;
+  if(mode!=='service'){mode='service';outil='select'}selR=null;choix=null;if(compact())vue='plan';const d=$('fiche');d.classList.remove('pioche');d.style.setProperty('--haut',document.querySelector('header').offsetHeight+'px');if(!d.open)d.show();d.scrollTop=0;ficheAide();if(!compact())$('f-nom').focus();return true;
 }
 document.querySelectorAll('[data-ferme]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 // Aides de saisie : doublon possible, tables proposées, particularités
@@ -457,7 +457,7 @@ function ficheAide(){
   const c=pers>0?conseils({id:ficheId||'',pers},S):[],ici=norm(g('tables')).replace(/\s/g,''),{ids,non}=lireTables(g('tables'),S.T),cap=ids.reduce((a,i)=>a+S.parId.get(i).s,0),pris=[...new Set(ids.flatMap(i=>S.sur.get(i)))].filter(x=>x.id!==ficheId);
   const souci=non.length?`Table ${non.join(', ')} introuvable sur le plan.`:pris.length?`Déjà attribuée à ${complet(pris[0])}.`:ids.length&&pers&&cap<pers?`${pl(cap,'place')} : il en manque ${pers-cap}. Touche une table voisine pour l’ajouter.`:'';
   $('f-cap').className=souci?'avis':'mut';$('f-cap').textContent=souci||(ids.length?`${pl(cap,'place')}${pers?' pour '+pers:''}.`:'');$('f-cap').hidden=!$('f-cap').textContent;
-  $('f-choix').textContent=ids.length?`Table ${nums(ids,S.parId)} · ${souci||pl(cap,'place')+(pers?' pour '+pers:'')}`:'Touche une table sur le plan';
+  $('f-choix').textContent=ids.length?`Table ${nums(ids,S.parId)} · ${souci||pl(cap,'place')+(pers?' pour '+pers:'')}`:'Touche une table sur le plan';$('f-res').textContent=$('f-choix').textContent;
   ficheProp=new Set(c.flatMap(x=>x.ids));sel=ids;rendre();
   $('f-props').innerHTML=!pers?'':c.length?`<span>Libres pour ${pers} :</span>`+c.map(x=>{const n=nums(x.ids,S.parId);return`<button type="button" data-prop="${esc(n)}" aria-pressed="${norm(n).replace(/\s/g,'')===ici}">${esc(n)} <small>${x.s} pl.</small></button>`}).join(''):'<span>Aucune table libre de cette taille. Laisse vide pour placer plus tard.</span>';
 }
