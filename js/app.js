@@ -17,7 +17,7 @@ document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegi
 /* ---------- Plan ---------- */
 function contenu(S,{image}={}){
   const r=!image&&selR?S.L.find(x=>x.id===selR):null,chev=mode==='plan'&&!image?chevauchements(S.O):new Set,q=!image&&mode==='service'?norm(recherche):'';
-  const conseil=choix&&r&&!choix.length?new Set(conseils(r,S).flatMap(c=>c.ids)):null,parG=new Map;
+  const conseil=choix&&r&&!choix.length?new Set(conseils(r,S).flatMap(c=>c.ids)):!image&&ficheProp||null,parG=new Map;
   S.T.forEach(t=>t.g&&parG.set(t.g,[...(parG.get(t.g)||[]),t]));
   const deja=new Set,memes=new Set;S.actives.forEach(x=>deja.has(x.nom)?memes.add(x.nom):deja.add(x.nom)); // homonymes : on ajoute l'initiale
   const ordre={zone:0,porte:1,cloison:2,pilier:2,fenetre:2,plante:4,texte:5};
@@ -28,6 +28,7 @@ function contenu(S,{image}={}){
       if(mode==='plan'){if(sel.includes(t.id)||outil==='numero'&&dernierNum===t.id)cls.push('sel');if(chev.has(t.id))cls.push('chev')}
       else if(choix){if(choix.includes(t.id))cls.push('sel');else if(conseil?.has(t.id))cls.push('conseil')}
       else if(sel.includes(t.id)||r?.tables.includes(t.id))cls.push('sel');
+      else if(conseil?.has(t.id))cls.push('conseil');
       else if(q&&!l.some(x=>correspond(x,S))&&norm(t.num)!==q.replace(/^table\s*/,''))cls.push('fane');
     }
     return dessinTable(t,{cls:cls.join(' '),l1:t.num,nom:l.map(x=>x.nom+(x.prenom&&memes.has(x.nom)?` ${x.prenom[0]}.`:'')).join(' / '),bas:l.length?`${n} pers.`:`${t.s} pl.`,alerte:S.enAlerte.has(t.id),voisins:t.g?parG.get(t.g).filter(x=>x!==t):[],image,gros:!image&&mode==='service'&&cam.k<.38,titre:`Table ${t.num}, ${pl(t.s,'place')}, ${l.length?l.map(complet).join(', ')+', '+pl(n,'personne'):'libre'}`});
@@ -162,7 +163,10 @@ function rendre(force){
   if(saisieDans('corps')&&!force)aRafraichir=true;else peindreListe(S);
   if(saisieDans('props')&&!force)aRafraichir=true;else $('props').innerHTML=!pret()?`<p class="mut">${sauvegarde==='absente'?'Ouvre cette page dans claude.ai avec ton compte pour voir les réservations.':'Chargement…'}</p>`:mode==='plan'?propPlan(S):propService(S);
   const cle=[mode,selR,...sel].join();if(cle!==rendre.cle){rendre.cle=cle;$('props').scrollTop=0}
-  document.body.className=['m-'+mode,'v-'+vue,tableau?'tableau':'',selR||sel.length||outil==='numero'?'choisi':'',choix?'pose':''].join(' ');
+  const lp=()=>$('plan').getBoundingClientRect().width,av=lp(),ouv=$('fiche').open;
+  document.body.className=['m-'+mode,'v-'+vue,tableau?'tableau':'',(selR||sel.length||outil==='numero')&&!$('fiche').open?'choisi':'',choix?'pose':'',$('fiche').open?'f-ouverte':''].join(' ');
+  // La fiche de réservation prend de la place à droite : la salle reste entière à l'écran si elle l'était
+  if(rendre.f!==ouv){rendre.f=ouv;const ap=lp(),w=S.O.find(o=>o.k==='salle').w;if(camPrete&&av>0&&ap>0&&Math.abs(av-ap)>1&&cam.x>=0&&cam.x+w*cam.k<=av+1)zoomer(cam.k*ap/av,0,0)}
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));document.querySelectorAll('[data-vue]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vue===vue));document.querySelectorAll('[data-outil]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.outil===outil));
   $('b-annuler').disabled=!passe.length;$('b-annuler').title=passe.length?'Annuler : '+passe.at(-1).libelle:'Annuler';$('b-retablir').disabled=!futur.length;
   document.querySelectorAll('[data-besoin]').forEach(b=>b.disabled=sel.length<+b.dataset.besoin);$('b-tableau').setAttribute('aria-pressed',tableau);
@@ -199,6 +203,7 @@ function attribuer(id,ids,prendre){
 function toucher(id,ajout){
   if(!pret())return;const S=salle();
   if(mode==='plan'){if(outil==='numero')return numeroter(id);const e=ensemble(id,S.T);sel=ajout?(sel.includes(id)?sel.filter(i=>!e.includes(i)):[...sel,...e]):e;return rendre(true)}
+  if($('fiche').open){if(!S.parId.has(id))return;const e=ensemble(id,S.T),{ids}=lireTables($('f-tables').value,S.T);$('f-tables').value=nums(ids.includes(id)?ids.filter(i=>!e.includes(i)):[...ids,...e.filter(i=>!ids.includes(i))],S.parId);return ficheAide()}
   if(!S.parId.has(id)){if(!choix){selR=null;sel=[];rendre(true)}return}
   const e=ensemble(id,S.T);
   if(choix){choix=choix.includes(id)?choix.filter(i=>!e.includes(i)):[...choix,...e.filter(i=>!choix.includes(i))];return rendre(true)}
@@ -400,7 +405,7 @@ addEventListener('keyup',e=>{if(e.key===' ')espace=false});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'),d=b?.dataset||{};
   document.querySelectorAll('details.menu[open]').forEach(m=>{if(!m.contains(e.target)||b)m.open=false});
-  if(d.mode){mode=d.mode;selR=null;choix=null;sel=[];outil='select';tableau=false;vue='plan';rendre(true)}
+  if(d.mode){if($('fiche').open)$('fiche').close();mode=d.mode;selR=null;choix=null;sel=[];outil='select';tableau=false;vue='plan';rendre(true)}
   if(d.vue){vue=d.vue;rendre(true)}if(d.outil){outil=outil==='numero'&&d.outil==='numero'?'select':d.outil;if(outil==='numero'){sel=[];dernierNum=null}rendre(true)}
   if(d.modele){const[,w,h,s,f,x]=MODELES[+d.modele];ajouter({k:'table',w,h,s,f,...x})}
   if(d.piece){const p=CATALOGUE.flatMap(c=>c[1]).find(x=>x[0]===d.piece);if(p)ajouter({n:'',f:'rect',...p[2]})}
@@ -434,11 +439,13 @@ $('corps').addEventListener('change',e=>{
 });
 
 /* ---------- Fiche réservation ---------- */
-const CHAMPS=['nom','prenom','pers','enf','tables','tel','heure','acompte','prio','statut','note'];let ficheTags=new Set;
+const CHAMPS=['nom','prenom','pers','enf','tables','tel','heure','acompte','prio','statut','note'];let ficheTags=new Set,ficheProp=null;
 function fiche(id,ids,val){
   const S=salle(),r=id&&S.L.find(x=>x.id===id);ficheId=r?.id||null;
   const v=val||{nom:r?.nom,prenom:r?.prenom,pers:r?.pers,tel:r?.tel,heure:r?.heure,enf:r?.enf||'',acompte:r?.acompte||'',tags:r?.tags,prio:r?.prio||Math.max(0,...S.L.map(x=>x.prio))+1,statut:r?.statut||'ok',note:r?.note,tables:nums(ids||r?.tables||[],S.parId),telv:r?.telv};
-  CHAMPS.forEach(k=>$('f-'+k).value=v[k]??'');$('f-telv').checked=!!v.telv;$('f-titre').textContent=r?'Modifier la réservation':'Nouvelle réservation';$('f-err').hidden=true;ficheTags=new Set(Array.isArray(v.tags)?v.tags:[]);$('f-encore').hidden=!!r;ficheAide();$('fiche').showModal();if(!compact())$('f-nom').focus();return true;
+  CHAMPS.forEach(k=>$('f-'+k).value=v[k]??'');$('f-telv').checked=!!v.telv;$('f-titre').textContent=r?'Modifier la réservation':'Nouvelle réservation';$('f-err').hidden=true;ficheTags=new Set(Array.isArray(v.tags)?v.tags:[]);$('f-encore').hidden=!!r;
+  // Panneau à côté du plan (et non par-dessus) : on voit la salle et on touche les tables pour les choisir
+  if(mode!=='service'){mode='service';outil='select'}selR=null;choix=null;const d=$('fiche');d.classList.remove('pioche');d.style.setProperty('--haut',document.querySelector('header').offsetHeight+'px');if(!d.open)d.show();d.scrollTop=0;ficheAide();if(!compact())$('f-nom').focus();return true;
 }
 document.querySelectorAll('[data-ferme]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 // Aides de saisie : doublon possible, tables proposées, particularités
@@ -447,7 +454,11 @@ function ficheAide(){
   $('f-tags').innerHTML=Object.entries(TAGS).map(([k,n])=>`<button type="button" data-tag="${k}" aria-pressed="${ficheTags.has(k)}">${n}</button>`).join('');
   const d=S.actives.find(x=>x.id!==ficheId&&((nom.length>1&&norm(x.nom)===nom&&(!pre||!x.prenom||norm(x.prenom)===pre))||(tel.length>7&&String(x.tel||'').replace(/\D/g,'')===tel)));
   $('f-double').hidden=!d;$('f-double').innerHTML=d?`Déjà une réservation : <b>${esc(complet(d))}</b>, ${pl(d.pers,'personne')}${d.tables.length?', table '+esc(nums(d.tables,S.parId)):''}. <button type="button" data-voir="${esc(d.id)}">Voir sa fiche</button>`:'';
-  const c=pers>0?conseils({id:ficheId||'',pers},S):[],ici=norm(g('tables')).replace(/\s/g,'');
+  const c=pers>0?conseils({id:ficheId||'',pers},S):[],ici=norm(g('tables')).replace(/\s/g,''),{ids,non}=lireTables(g('tables'),S.T),cap=ids.reduce((a,i)=>a+S.parId.get(i).s,0),pris=[...new Set(ids.flatMap(i=>S.sur.get(i)))].filter(x=>x.id!==ficheId);
+  const souci=non.length?`Table ${non.join(', ')} introuvable sur le plan.`:pris.length?`Déjà attribuée à ${complet(pris[0])}.`:ids.length&&pers&&cap<pers?`${pl(cap,'place')} : il en manque ${pers-cap}. Touche une table voisine pour l’ajouter.`:'';
+  $('f-cap').className=souci?'avis':'mut';$('f-cap').textContent=souci||(ids.length?`${pl(cap,'place')}${pers?' pour '+pers:''}.`:'');$('f-cap').hidden=!$('f-cap').textContent;
+  $('f-choix').textContent=ids.length?`Table ${nums(ids,S.parId)} · ${souci||pl(cap,'place')+(pers?' pour '+pers:'')}`:'Touche une table sur le plan';
+  ficheProp=new Set(c.flatMap(x=>x.ids));sel=ids;rendre();
   $('f-props').innerHTML=!pers?'':c.length?`<span>Libres pour ${pers} :</span>`+c.map(x=>{const n=nums(x.ids,S.parId);return`<button type="button" data-prop="${esc(n)}" aria-pressed="${norm(n).replace(/\s/g,'')===ici}">${esc(n)} <small>${x.s} pl.</small></button>`}).join(''):'<span>Aucune table libre de cette taille. Laisse vide pour placer plus tard.</span>';
 }
 function valider(encore){
@@ -462,6 +473,8 @@ function valider(encore){
   $('fiche').close();surMessage(ficheId?`${o.nom} modifié.`:`${o.nom} ajouté, priorité ${o.prio}.`,['Annuler',annuler]);if(encore){rendre(true);fiche(null)}else choisirR(id);
 }
 $('form').addEventListener('submit',e=>{e.preventDefault();valider()});
+$('fiche').addEventListener('close',()=>{if($('fiche').open)return;ficheProp=null;sel=[];if(ficheId&&!selR&&R.has(ficheId))selR=ficheId;rendre(true)});
+$('fiche').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();const d=$('fiche');d.classList.contains('pioche')?d.classList.remove('pioche'):d.close()}});
 $('form').addEventListener('input',e=>{if(['f-nom','f-prenom','f-tel','f-pers','f-tables'].includes(e.target.id))ficheAide()});
 $('form').addEventListener('click',e=>{
   const b=e.target.closest('button[type=button]'),d=b?.dataset;if(!d)return;
@@ -469,6 +482,8 @@ $('form').addEventListener('click',e=>{
   if(d.tag){ficheTags.has(d.tag)?ficheTags.delete(d.tag):ficheTags.add(d.tag);b.setAttribute('aria-pressed',ficheTags.has(d.tag))}
   if(d.prop){$('f-tables').value=b.getAttribute('aria-pressed')==='true'?'':d.prop;ficheAide()}
   if(d.voir){$('fiche').close();choisirR(d.voir)}
+  if(b.id==='f-pioche'){$('fiche').classList.add('pioche');vue='plan';tableau=false;rendre(true)}
+  if(b.id==='f-retour')$('fiche').classList.remove('pioche');
   if(b.id==='f-encore')valider(true);
 });
 /* ---------- Événements ---------- */

@@ -28,3 +28,4 @@ Cadrage : `docs/superpowers/specs/2026-12-21-plan-de-salle-design.md`.
 - Fiche client dans le panneau de droite : statut, particularités, table, personnes (dont enfants), heure, téléphone, acompte, remarque, date de prise de réservation.
 - Formulaire de réservation : tables libres proposées selon le nombre de personnes, alerte si le nom ou le téléphone existe déjà, particularités en un geste (`TAGS` dans `js/donnees.js`), acompte, « Enregistrer et en ajouter une autre ».
 - Nouveaux champs facultatifs d'une réservation : `enf`, `acompte`, `tags`, `cree`. Ils suivent l'export et l'import Excel.
+- La fiche de réservation s'ouvre en panneau à côté du plan (et non par-dessus) : toucher une table l'ajoute ou la retire, les tables proposées sont en pointillé, la capacité est vérifiée en direct. Sur téléphone, « Choisir sur le plan » réduit la fiche à une barre le temps du choix.
