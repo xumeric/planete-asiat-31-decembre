@@ -27,7 +27,7 @@ function objets(){
   for(const id in P)if(!ids.has(id)&&P[id]&&P[id].k)o.push({r:0,...net(P[id]),id});
   return o;
 }
-const reservations=()=>[...R].map(([id,v])=>({...v,id,pers:+v.pers||0,prio:+v.prio||0,tables:Array.isArray(v.tables)?v.tables:[]}));
+const reservations=()=>[...R].map(([id,v])=>({...v,id,pers:+v.pers||0,prio:+v.prio||0,enf:+v.enf||0,acompte:+v.acompte||0,tables:Array.isArray(v.tables)?v.tables:[]}));
 
 /* Exécute des opérations, prépare leur inverse, enregistre tout seul */
 function faire(ops,libelle,sansHistorique){
@@ -96,6 +96,10 @@ addEventListener('beforeunload',e=>{if(enCours||fileAttente.length)e.preventDefa
 const cleNum=n=>{const m=/^(\d*)(.*)$/.exec(String(n??''));return(m[1]||'99999').padStart(5,'0')+m[2]};
 const parNum=(a,b)=>cleNum(a.num)<cleNum(b.num)?-1:cleNum(a.num)>cleNum(b.num)?1:0;
 const pl=(n,m,p)=>`${n} ${n>1?(p||m+'s'):m}`;
+/* Particularités d'une réservation, dans l'ordre d'affichage */
+const TAGS={anniv:'Anniversaire',allergie:'Allergie',bebe:'Chaise bébé',vege:'Végétarien',pmr:'Fauteuil roulant',habitue:'Habitué'};
+const etiquettes=r=>Object.keys(TAGS).filter(k=>Array.isArray(r.tags)&&r.tags.includes(k)).map(k=>TAGS[k]);
+const euros=n=>(+n||0).toLocaleString('fr-FR',{maximumFractionDigits:2})+' €';
 const complet=r=>[r.nom,r.prenom].filter(Boolean).join(' ');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function salle(tmp){

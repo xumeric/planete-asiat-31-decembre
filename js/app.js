@@ -76,7 +76,7 @@ function peindreListe(S){
   $('filtres').innerHTML=FILTRES.map(([k,n,f,option])=>{const c=S.L.filter(f).length;return filtre===k||!option||c&&(k!=='attendus'||S.arrives.length)?`<button data-f="${k}" aria-pressed="${filtre===k}">${n} <b>${c}</b></button>`:''}).join('');
   const f=recherche?()=>true:FILTRES.find(x=>x[0]===filtre)[2],v={prio:r=>r.prio||9999,nom:r=>norm(r.nom),pers:r=>-r.pers,table:r=>r.tables.length?cleNum(nums(r.tables,S.parId)):'zz'}[tri];
   const l=S.L.filter(r=>f(r)&&correspond(r,S)).sort((a,b)=>{const x=v(a),y=v(b);return x<y?-1:x>y?1:a.prio-b.prio});
-  $('corps').innerHTML=l.map(r=>`<tr data-r="${esc(r.id)}" class="${selR===r.id?'on ':''}${r.statut==='annulee'?'ann':''}"><td class="pr">${r.prio||''}</td><td class="qui"><b>${esc(r.nom)}</b> <span>${esc(r.prenom)}</span><small class="mini">${r.telv?`<em title="Téléphone à vérifier">${esc(r.tel)}</em>`:esc(r.tel||'Sans téléphone')}${r.heure?' · '+esc(r.heure):''}${r.arrive?' · <i class="ok">Arrivé</i>':r.statut==='attente'?' · <i class="att">À confirmer</i>':''}</small></td><td class="large">${r.telv?`<em>${esc(r.tel)}</em>`:esc(r.tel||'')}</td><td class="pe">${r.pers}</td><td class="tb">${r.statut==='annulee'?'':`<input id="tb-${esc(r.id)}" value="${esc(nums(r.tables,S.parId))}" placeholder="–" aria-label="Table de ${esc(complet(r))}" autocomplete="off">`}</td><td class="large">${libelleStatut(r)}</td><td class="large">${esc([r.heure,r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')
+  $('corps').innerHTML=l.map(r=>`<tr data-r="${esc(r.id)}" class="${selR===r.id?'on ':''}${r.statut==='annulee'?'ann':''}"><td class="pr">${r.prio||''}</td><td class="qui"><b>${esc(r.nom)}</b> <span>${esc(r.prenom)}</span><small class="mini">${r.telv?`<em title="Téléphone à vérifier">${esc(r.tel)}</em>`:esc(r.tel||'Sans téléphone')}${r.heure?' · '+esc(r.heure):''}${etiquettes(r).length?' · '+etiquettes(r).join(', '):''}${r.arrive?' · <i class="ok">Arrivé</i>':r.statut==='attente'?' · <i class="att">À confirmer</i>':''}</small></td><td class="large">${r.telv?`<em>${esc(r.tel)}</em>`:esc(r.tel||'')}</td><td class="pe">${r.pers}</td><td class="tb">${r.statut==='annulee'?'':`<input id="tb-${esc(r.id)}" value="${esc(nums(r.tables,S.parId))}" placeholder="–" aria-label="Table de ${esc(complet(r))}" autocomplete="off">`}</td><td class="large">${libelleStatut(r)}</td><td class="large">${esc([r.heure,...etiquettes(r),r.acompte?'acompte '+euros(r.acompte):'',r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')
     ||`<tr class="vide"><td colspan="7">${!pret()?'Chargement des réservations…':recherche?'Aucun résultat.':filtre==='aplacer'&&S.actives.length?'Tout le monde est placé.':'Rien à afficher ici.'}</td></tr>`;
 }
 
@@ -87,8 +87,11 @@ const champ=(id,l,v,type='number',x='')=>`<label>${l}<input id="${id}" type="${t
 function propService(S){
   const r=selR&&S.L.find(x=>x.id===selR);
   if(r){
-    let o=`<div class="tete"><h2>${esc(complet(r))}</h2>${B('fermer','','nu','fermer')}</div><p class="gros">${pl(r.pers,'personne')}<span>Priorité ${r.prio||'–'}</span></p>
-    <dl><dt>Téléphone</dt><dd>${r.tel?`${esc(r.tel)}${r.telv?' <em>à vérifier</em>':''}`:'Non renseigné'}</dd><dt>Statut</dt><dd>${libelleStatut(r)}</dd>${r.heure?`<dt>Heure</dt><dd>${esc(r.heure)}</dd>`:''}<dt>Table</dt><dd><b>${esc(nums(r.tables,S.parId))||'À placer'}</b>${r.tables.length?` (${pl(r.places,'place')})`:''}</dd>${r.note?`<dt>Remarque</dt><dd>${esc(r.note)}</dd>`:''}</dl>`;
+    const st=r.statut==='annulee'?'ann':r.arrive?'arr':r.statut==='attente'?'att':'res';
+    let o=`<div class="tete"><div><p class="sur">Fiche client${r.prio?' · n° '+r.prio:''}</p><h2>${esc(complet(r))}</h2></div>${B('fermer','','nu','fermer')}</div>
+    <p class="etqs"><span class="etat-r ${st}">${libelleStatut(r)}</span>${etiquettes(r).map(t=>`<span class="puce">${t}</span>`).join('')}</p>
+    <div class="carte"><div><small>Table</small><b>${esc(nums(r.tables,S.parId))||'À placer'}</b>${r.tables.length?`<span>${pl(r.places,'place')}</span>`:''}</div><div><small>Personnes</small><b>${r.pers}</b>${r.enf?`<span>dont ${pl(r.enf,'enfant')}</span>`:''}</div><div><small>Heure</small><b>${esc(r.heure)||'–'}</b></div></div>
+    <dl><dt>Téléphone</dt><dd class="tel">${r.tel?`${esc(r.tel)}${r.telv?' <em>à vérifier</em>':''}`:'Non renseigné'}</dd><dt>Acompte</dt><dd>${r.acompte?`<b>${euros(r.acompte)}</b> versé`:'Aucun'}</dd>${r.note?`<dt>Remarque</dt><dd>${esc(r.note)}</dd>`:''}${r.cree?`<dt>Réservé le</dt><dd>${new Date(r.cree).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</dd>`:''}</dl>`;
     if(r.statut==='annulee')return o+`<div class="pile">${B('retablir','Rétablir la réservation','p')}${B('modifier','Modifier')}${B('effacer','Effacer définitivement','d')}</div>`;
     if(r.tables.length&&r.places<r.pers)o+=`<p class="avis">Il manque ${pl(r.pers-r.places,'place')} : ajoute des chaises ou une table voisine.</p>`;
     if(choix){
@@ -431,23 +434,43 @@ $('corps').addEventListener('change',e=>{
 });
 
 /* ---------- Fiche réservation ---------- */
-const CHAMPS=['nom','prenom','pers','tables','tel','heure','prio','statut','note'];
+const CHAMPS=['nom','prenom','pers','enf','tables','tel','heure','acompte','prio','statut','note'];let ficheTags=new Set;
 function fiche(id,ids,val){
   const S=salle(),r=id&&S.L.find(x=>x.id===id);ficheId=r?.id||null;
-  const v=val||{nom:r?.nom,prenom:r?.prenom,pers:r?.pers,tel:r?.tel,heure:r?.heure,prio:r?.prio||Math.max(0,...S.L.map(x=>x.prio))+1,statut:r?.statut||'ok',note:r?.note,tables:nums(ids||r?.tables||[],S.parId),telv:r?.telv};
-  CHAMPS.forEach(k=>$('f-'+k).value=v[k]??'');$('f-telv').checked=!!v.telv;$('f-titre').textContent=r?'Modifier la réservation':'Nouvelle réservation';$('f-err').hidden=true;$('fiche').showModal();if(!compact())$('f-nom').focus();return true;
+  const v=val||{nom:r?.nom,prenom:r?.prenom,pers:r?.pers,tel:r?.tel,heure:r?.heure,enf:r?.enf||'',acompte:r?.acompte||'',tags:r?.tags,prio:r?.prio||Math.max(0,...S.L.map(x=>x.prio))+1,statut:r?.statut||'ok',note:r?.note,tables:nums(ids||r?.tables||[],S.parId),telv:r?.telv};
+  CHAMPS.forEach(k=>$('f-'+k).value=v[k]??'');$('f-telv').checked=!!v.telv;$('f-titre').textContent=r?'Modifier la réservation':'Nouvelle réservation';$('f-err').hidden=true;ficheTags=new Set(Array.isArray(v.tags)?v.tags:[]);$('f-encore').hidden=!!r;ficheAide();$('fiche').showModal();if(!compact())$('f-nom').focus();return true;
 }
 document.querySelectorAll('[data-ferme]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('form').addEventListener('submit',e=>{
-  e.preventDefault();const g=k=>$('f-'+k).value.trim(),S=salle(),err=t=>{$('f-err').textContent=t;$('f-err').hidden=false},{ids,non}=lireTables(g('tables'),S.T),id=ficheId||nouvelId();
+// Aides de saisie : doublon possible, tables proposées, particularités
+function ficheAide(){
+  const S=salle(),g=k=>$('f-'+k).value.trim(),pers=Math.round(+g('pers'))||0,nom=norm(g('nom')),pre=norm(g('prenom')),tel=g('tel').replace(/\D/g,'');
+  $('f-tags').innerHTML=Object.entries(TAGS).map(([k,n])=>`<button type="button" data-tag="${k}" aria-pressed="${ficheTags.has(k)}">${n}</button>`).join('');
+  const d=S.actives.find(x=>x.id!==ficheId&&((nom.length>1&&norm(x.nom)===nom&&(!pre||!x.prenom||norm(x.prenom)===pre))||(tel.length>7&&String(x.tel||'').replace(/\D/g,'')===tel)));
+  $('f-double').hidden=!d;$('f-double').innerHTML=d?`Déjà une réservation : <b>${esc(complet(d))}</b>, ${pl(d.pers,'personne')}${d.tables.length?', table '+esc(nums(d.tables,S.parId)):''}. <button type="button" data-voir="${esc(d.id)}">Voir sa fiche</button>`:'';
+  const c=pers>0?conseils({id:ficheId||'',pers},S):[],ici=norm(g('tables')).replace(/\s/g,'');
+  $('f-props').innerHTML=!pers?'':c.length?`<span>Libres pour ${pers} :</span>`+c.map(x=>{const n=nums(x.ids,S.parId);return`<button type="button" data-prop="${esc(n)}" aria-pressed="${norm(n).replace(/\s/g,'')===ici}">${esc(n)} <small>${x.s} pl.</small></button>`}).join(''):'<span>Aucune table libre de cette taille. Laisse vide pour placer plus tard.</span>';
+}
+function valider(encore){
+  const g=k=>$('f-'+k).value.trim(),S=salle(),err=t=>{$('f-err').textContent=t;$('f-err').hidden=false},{ids,non}=lireTables(g('tables'),S.T),id=ficheId||nouvelId();
   if(!g('nom'))return err('Il manque le nom.');if(!(+g('pers')>=1))return err('Il manque le nombre de personnes.');
+  const enf=Math.max(0,Math.round(+g('enf')||0)),acompte=Math.max(0,Math.round((+g('acompte')||0)*100)/100);if(enf>+g('pers'))return err('Il y a plus d’enfants que de personnes.');
   if(non.length)return err(`Table ${non.join(', ')} introuvable sur le plan.`);
   const pris=ids.flatMap(i=>S.sur.get(i)).filter(x=>x.id!==id);if(pris.length&&g('statut')!=='annulee')return err(`Table déjà attribuée à ${pris[0].nom}. Choisis-en une autre ou laisse vide.`);
-  const o={nom:g('nom').toUpperCase(),prenom:g('prenom'),pers:Math.round(+g('pers')),tel:g('tel'),telv:$('f-telv').checked,heure:g('heure'),prio:Math.max(1,Math.round(+g('prio')||1)),statut:g('statut'),note:g('note'),tables:g('statut')==='annulee'?[]:ids};
+  const o={nom:g('nom').toUpperCase(),prenom:g('prenom'),pers:Math.round(+g('pers')),enf,tel:g('tel'),telv:$('f-telv').checked,heure:g('heure'),acompte,tags:Object.keys(TAGS).filter(k=>ficheTags.has(k)),prio:Math.max(1,Math.round(+g('prio')||1)),statut:g('statut'),note:g('note'),tables:g('statut')==='annulee'?[]:ids};
+  if(!ficheId)o.cree=Date.now();
   if(!faire([{t:'r',id,v:o}],ficheId?`${o.nom} modifié`:`${o.nom} ajouté`))return err('Pas enregistré. Réessaie dans un instant.');
-  $('fiche').close();surMessage(ficheId?`${o.nom} modifié.`:`${o.nom} ajouté, priorité ${o.prio}.`,['Annuler',annuler]);choisirR(id);
+  $('fiche').close();surMessage(ficheId?`${o.nom} modifié.`:`${o.nom} ajouté, priorité ${o.prio}.`,['Annuler',annuler]);if(encore){rendre(true);fiche(null)}else choisirR(id);
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();valider()});
+$('form').addEventListener('input',e=>{if(['f-nom','f-prenom','f-tel','f-pers','f-tables'].includes(e.target.id))ficheAide()});
+$('form').addEventListener('click',e=>{
+  const b=e.target.closest('button[type=button]'),d=b?.dataset;if(!d)return;
+  if(d.pas){const i=$('f-pers');i.value=Math.max(1,Math.min(300,(Math.round(+i.value)||0)+ +d.pas));ficheAide()}
+  if(d.tag){ficheTags.has(d.tag)?ficheTags.delete(d.tag):ficheTags.add(d.tag);b.setAttribute('aria-pressed',ficheTags.has(d.tag))}
+  if(d.prop){$('f-tables').value=b.getAttribute('aria-pressed')==='true'?'':d.prop;ficheAide()}
+  if(d.voir){$('fiche').close();choisirR(d.voir)}
+  if(b.id==='f-encore')valider(true);
 });
-
 /* ---------- Événements ---------- */
 const dateFr=d=>{const[a,m,j]=String(d||'').split('-').map(Number);return a?new Date(a,m-1,j).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):''};
 function peindreMenuEv(){$('menu-ev').innerHTML=evenements().map(e=>`<button data-ev="${esc(e.id)}" aria-pressed="${e.id===ev}">${esc(e.nom)}<small>${dateFr(e.date)}</small></button>`).join('')+'<hr><button id="ev-ren">Renommer cet événement</button><button id="ev-new">Nouvel événement</button>'}
@@ -472,7 +495,7 @@ addEventListener('claude:export',e=>{const S=salle();e.detail.setRows('#table-r'
 
 /* ---------- Démarrage ---------- */
 const chaud=window.claude?.hot;let repris=null;
-chaud?.snapshot?.(()=>({mode,vue,tableau,cam:{...cam},recherche,f:$('fiche').open?{id:ficheId,val:{...Object.fromEntries(CHAMPS.map(k=>[k,$('f-'+k).value])),telv:$('f-telv').checked}}:null}));
+chaud?.snapshot?.(()=>({mode,vue,tableau,cam:{...cam},recherche,f:$('fiche').open?{id:ficheId,val:{...Object.fromEntries(CHAMPS.map(k=>[k,$('f-'+k).value])),telv:$('f-telv').checked,tags:[...ficheTags]}}:null}));
 function reprendreFiche(){if(repris&&pret()){const f=repris;repris=null;fiche(f.id,null,f.val)}}
 const reprendre=d=>{if(d){if(d.mode)mode=d.mode;if(d.vue)vue=d.vue;tableau=!!d.tableau;if(d.recherche)$('q').value=recherche=d.recherche;repris=d.f}rendre()};
 if(chaud?.ready)chaud.ready(reprendre);else reprendre(chaud?.data);

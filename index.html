@@ -69,14 +69,28 @@
 <nav id="onglets"><button data-vue="plan">Plan</button><button data-vue="liste">Réservations<span id="b-liste-n"></span></button></nav>
 
 <dialog id="fiche" aria-labelledby="f-titre"><form id="form" method="dialog"><h2 id="f-titre">Nouvelle réservation</h2>
+  <p id="f-double" class="avis" hidden></p>
+  <h3>Client</h3>
   <div class="g">
-    <label>Nom<input id="f-nom" required autocomplete="off"></label><label>Prénom<input id="f-prenom" autocomplete="off"></label>
-    <label>Personnes<input id="f-pers" type="number" inputmode="numeric" min="1" max="300" required></label><label>Table(s)<input id="f-tables" placeholder="ex. 53 + 54" autocomplete="off"></label>
-    <label>Téléphone<input id="f-tel" type="tel" autocomplete="off"></label><label>Heure d’arrivée<input id="f-heure" type="time"></label>
-    <label class="case w"><input type="checkbox" id="f-telv"> Téléphone à vérifier</label>
-    <label>Statut<select id="f-statut"><option value="ok">Réservée</option><option value="attente">À confirmer</option><option value="annulee">Annulée</option></select></label><label>Priorité (ordre de réservation)<input id="f-prio" type="number" min="1" max="9999"></label>
-    <label class="w">Remarque<textarea id="f-note" rows="2" placeholder="Allergie, enfants, anniversaire…"></textarea></label>
-  </div><p id="f-err" class="avis" hidden></p><div class="fin-d"><button type="button" data-ferme>Fermer</button><button class="p">Enregistrer</button></div></form></dialog>
+    <label>Nom<input id="f-nom" required autocomplete="off" maxlength="40"></label><label>Prénom<input id="f-prenom" autocomplete="off" maxlength="40"></label>
+    <label>Téléphone<input id="f-tel" type="tel" inputmode="tel" autocomplete="off" maxlength="24"></label><label class="case fond"><input type="checkbox" id="f-telv"> Numéro à vérifier</label>
+  </div>
+  <h3>Réservation</h3>
+  <div class="g g3">
+    <div><label for="f-pers">Personnes</label><span class="pas"><button type="button" data-pas="-1" aria-label="Une personne de moins">−</button><input id="f-pers" type="number" inputmode="numeric" min="1" max="300" required><button type="button" data-pas="1" aria-label="Une personne de plus">+</button></span></div>
+    <label>Dont enfants<input id="f-enf" type="number" inputmode="numeric" min="0" max="300"></label>
+    <label>Heure d’arrivée<input id="f-heure" type="time"></label>
+    <label>Statut<select id="f-statut"><option value="ok">Réservée</option><option value="attente">À confirmer</option><option value="annulee">Annulée</option></select></label>
+    <label>Acompte versé (€)<input id="f-acompte" type="number" inputmode="decimal" min="0" max="100000" step="any"></label>
+    <label>Ordre de réservation<input id="f-prio" type="number" inputmode="numeric" min="1" max="9999"></label>
+  </div>
+  <h3>Table</h3>
+  <div class="g"><label class="w">Table(s)<input id="f-tables" placeholder="ex. 53 + 54, ou vide pour placer plus tard" autocomplete="off"></label></div>
+  <div id="f-props" class="puces"></div>
+  <h3>Particularités</h3>
+  <div id="f-tags" class="puces"></div>
+  <div class="g"><label class="w">Remarque<textarea id="f-note" rows="2" maxlength="300" placeholder="Précision sur l’allergie, âge des enfants, demande particulière…"></textarea></label></div>
+  <p id="f-err" class="avis" hidden></p><div class="fin-d"><button type="button" data-ferme>Fermer</button><button type="button" id="f-encore">Enregistrer et en ajouter une autre</button><button class="p">Enregistrer</button></div></form></dialog>
 <dialog id="ev-dlg" aria-labelledby="ev-titre"><form id="ev-form" method="dialog"><h2 id="ev-titre">Nouvel événement</h2><div class="g"><label class="w">Nom<input id="ev-f-nom" required maxlength="60" placeholder="ex. Nouvel an chinois 2027" autocomplete="off"></label><label class="w">Date<input id="ev-f-date" type="date" required></label></div><p id="ev-info" class="mut">Le plan actuel est repris. La liste des réservations part de zéro.</p><div class="fin-d"><button type="button" data-ferme>Fermer</button><button class="p">Enregistrer</button></div></form></dialog>
 <dialog id="imp" aria-labelledby="i-titre"><h2 id="i-titre">Importer la liste</h2><div id="i-txt"></div><div class="fin-d"><button data-ferme>Fermer</button><button class="p" id="i-ok">Importer</button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button></button></div>

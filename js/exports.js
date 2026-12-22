@@ -13,11 +13,11 @@ async function exporterExcel(){
   try{
     const X=await chargerExcel(),S=salle(),wb=new X.Workbook(),plein=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),num=t=>/^\d+$/.test(t)?+t:t;
     const entete=(ws,n)=>{const r=ws.getRow(n);r.font={bold:true,color:{argb:'FFFFFFFF'}};r.eachCell(c=>c.fill=plein('FF253A4B'))},imp={orientation:'portrait',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0};
-    const a=wb.addWorksheet('Réservations',{views:[{state:'frozen',ySplit:4}],pageSetup:imp});a.columns=[20,20,11,14,10,16,13,10,34].map(width=>({width}));
+    const a=wb.addWorksheet('Réservations',{views:[{state:'frozen',ySplit:4}],pageSetup:imp});a.columns=[20,20,11,14,10,16,13,10,34,10,13,28].map(width=>({width}));
     a.getCell('A1').value='Planète Asiat, '+evenement().nom;a.getCell('A1').font={bold:true,size:15};
     const n=Math.max(5,S.actives.length+4);a.getRow(3).values=['Groupes',{formula:`COUNTA(A5:A${n})`,result:S.actives.length},'Couverts',{formula:`SUM(C5:C${n})`,result:S.couverts}];a.getRow(3).font={bold:true};
-    a.getRow(4).values=['Nom','Prénom','Personnes','N° de table','Priorité','Téléphone','Statut','Heure','Remarque'];entete(a,4);
-    S.actives.forEach(r=>{const w=a.addRow([r.nom,r.prenom||'',r.pers,num(nums(r.tables,S.parId)),r.prio||null,r.tel||'Non renseigné',libelleStatut(r),r.heure||'',r.note||'']);w.getCell(4).fill=plein('FFFFF3D6');if(r.telv)w.getCell(6).fill=plein('FFFBDDB5')});a.autoFilter=`A4:I${n}`;
+    a.getRow(4).values=['Nom','Prénom','Personnes','N° de table','Priorité','Téléphone','Statut','Heure','Remarque','Enfants','Acompte (€)','Particularités'];entete(a,4);
+    S.actives.forEach(r=>{const w=a.addRow([r.nom,r.prenom||'',r.pers,num(nums(r.tables,S.parId)),r.prio||null,r.tel||'Non renseigné',libelleStatut(r),r.heure||'',r.note||'',r.enf||null,r.acompte||null,etiquettes(r).join(', ')]);w.getCell(4).fill=plein('FFFFF3D6');if(r.telv)w.getCell(6).fill=plein('FFFBDDB5')});a.autoFilter=`A4:L${n}`;
     const b=wb.addWorksheet('Tables',{views:[{state:'frozen',ySplit:1}],pageSetup:imp});b.columns=[12,10,34,12,12].map(width=>({width}));b.addRow(['N° de table','Places','Groupe','Personnes','Assemblée']);entete(b,1);
     [...S.T].sort(parNum).forEach(t=>{const l=S.sur.get(t.id);b.addRow([num(String(t.num)),t.s,l.map(complet).join(', '),l.reduce((x,r)=>x+r.pers,0)||null,t.g?'avec '+nums(ensemble(t.id,S.T).filter(i=>i!==t.id),S.parId):''])});
     const an=S.L.filter(r=>r.statut==='annulee');if(an.length){const c=wb.addWorksheet('Annulées');c.columns=[20,20,11,16].map(width=>({width}));c.addRow(['Nom','Prénom','Personnes','Téléphone']);entete(c,1);an.forEach(r=>c.addRow([r.nom,r.prenom||'',r.pers,r.tel||'']))}
@@ -43,7 +43,7 @@ function listeEnImages(){
     const t=(x,y,s,f='400 36px',cl='#1a2026',m)=>{g.font=f+' Arial,Helvetica,sans-serif';g.fillStyle=cl;let u=String(s??'');if(m)while(g.measureText(u).width>m&&u.length>1)u=u.slice(0,-2)+'…';g.fillText(u,x,y)};
     t(130,170,'Liste des réservations','700 64px');t(130,232,`${evenement().nom}, page ${p+1}`,'400 40px','#56626b');
     g.fillStyle='#253a4b';g.fillRect(110,290,2260,66);col.forEach(([x,n])=>t(x,335,n,'700 36px','#fff'));
-    l.slice(p*par,(p+1)*par).forEach((r,i)=>{const y=356+i*66;if(i%2){g.fillStyle='#f1f4f6';g.fillRect(110,y,2260,66)}t(130,y+45,r.prio||'');t(230,y+45,complet(r),'700 36px',undefined,720);t(980,y+45,r.pers);t(1140,y+45,nums(r.tables,S.parId)||'À placer','700 36px',r.tables.length?undefined:'#a3520a',300);t(1460,y+45,r.tel||'Non renseigné','400 36px',r.telv?'#a3520a':undefined);t(1840,y+45,[libelleStatut(r),r.heure,r.note].filter(Boolean).join(' · '),'400 34px',undefined,510)});
+    l.slice(p*par,(p+1)*par).forEach((r,i)=>{const y=356+i*66;if(i%2){g.fillStyle='#f1f4f6';g.fillRect(110,y,2260,66)}t(130,y+45,r.prio||'');t(230,y+45,complet(r),'700 36px',undefined,720);t(980,y+45,r.pers);t(1140,y+45,nums(r.tables,S.parId)||'À placer','700 36px',r.tables.length?undefined:'#a3520a',300);t(1460,y+45,r.tel||'Non renseigné','400 36px',r.telv?'#a3520a':undefined);t(1840,y+45,[libelleStatut(r),r.heure,...etiquettes(r),r.acompte?'acompte '+euros(r.acompte):'',r.note].filter(Boolean).join(' · '),'400 34px',undefined,510)});
     pages.push(c);
   }
   return pages;
@@ -67,14 +67,14 @@ async function lireFichier(f){
   if(/\.csv$/i.test(f.name)){const t=(await f.text()).replace(/^\ufeff/,''),s=(t.split('\n')[0].match(/;/g)||[]).length?';':',';G=t.split(/\r?\n/).map(l=>l.split(s).map(x=>x.replace(/^"|"$/g,'').trim()))}
   else{const X=await chargerExcel(),wb=new X.Workbook();await wb.xlsx.load(await f.arrayBuffer());for(const ws of wb.worksheets){const g=[];ws.eachRow(r=>g.push(Array.from({length:r.cellCount},(_,i)=>cellule(r.getCell(i+1).value))));if(g.some(r=>r.some(x=>norm(x)==='nom'))){G=g;break}}}
   const i=G.findIndex(r=>r.some(x=>norm(x)==='nom'));if(i<0)return{erreur:'Je ne trouve pas de colonne « Nom » dans ce fichier.'};
-  const col=(...m)=>G[i].findIndex(x=>m.some(k=>norm(x).includes(k))),c={nom:G[i].findIndex(x=>norm(x)==='nom'),prenom:col('prenom'),pers:col('pers','couvert'),table:col('table'),prio:col('priorite'),tel:col('tel'),statut:col('statut'),heure:col('heure'),note:col('remarque','note')};
+  const col=(...m)=>G[i].findIndex(x=>m.some(k=>norm(x).includes(k))),c={nom:G[i].findIndex(x=>norm(x)==='nom'),prenom:col('prenom'),pers:col('pers','couvert'),table:col('table'),prio:col('priorite'),tel:col('tel'),statut:col('statut'),heure:col('heure'),note:col('remarque','note'),enf:col('enfant'),acompte:col('acompte'),tags:col('particularit')};
   if(c.pers<0)return{erreur:'Je ne trouve pas de colonne « Personnes » dans ce fichier.'};
   const S=salle(),ops=[],non=[],vus=new Set,cle=r=>norm(r.nom)+'|'+norm(r.prenom),prises=new Map;S.L.forEach(r=>r.tables.forEach(t=>prises.set(t,r.id)));
   let nv=0,md=0,ig=0,p=Math.max(0,...S.L.map(r=>r.prio));
   for(const l of G.slice(i+1)){
     const g=k=>c[k]<0?'':(l[c[k]]||''),nom=g('nom').toUpperCase().replace(/’/g,"'"),pers=Math.round(+g('pers'));if(!nom)continue;if(!(pers>0)){ig++;continue}
     const o={nom,prenom:g('prenom'),pers},k=cle(o);if(vus.has(k)){ig++;continue}vus.add(k);
-    if(+g('prio'))o.prio=+g('prio');if(g('tel')&&!/non rens/i.test(g('tel')))o.tel=g('tel');if(g('note'))o.note=g('note');if(g('heure'))o.heure=g('heure');
+    if(+g('prio'))o.prio=+g('prio');if(g('tel')&&!/non rens/i.test(g('tel')))o.tel=g('tel');if(g('note'))o.note=g('note');if(g('heure'))o.heure=g('heure');if(+g('enf')>0)o.enf=Math.round(+g('enf'));if(+g('acompte')>0)o.acompte=+g('acompte');if(g('tags')){const t=Object.keys(TAGS).filter(k=>norm(g('tags')).includes(norm(TAGS[k])));if(t.length)o.tags=t}
     if(g('statut')){const s=norm(g('statut'));o.statut=/annul/.test(s)?'annulee':/confirmer|attente/.test(s)?'attente':'ok'}
     const av=S.L.find(r=>cle(r)===k),id=av?.id||nouvelId();
     if(g('table')&&!/placer/i.test(g('table'))){const t=lireTables(g('table'),S.T),pris=t.ids.filter(x=>prises.has(x)&&prises.get(x)!==id);if(t.non.length||pris.length)non.push(`${nom} (${g('table')})`);else{o.tables=t.ids;t.ids.forEach(x=>prises.set(x,id))}}
