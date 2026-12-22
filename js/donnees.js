@@ -40,56 +40,93 @@ function faire(ops,libelle,sansHistorique){
     if(op.t==='r'){const a=R.get(op.id);inv.unshift({...op,v:!a?null:op.v===null?{...a}:Object.fromEntries(Object.keys(op.v).map(k=>[k,a[k]??null]))})}
   }
   if(!sansHistorique&&inv.length){passe.push({ops,inv,libelle});if(passe.length>200)passe.shift();futur=[]}
-  fileAttente.push(...ops);recalculer();surChange();envoyer();
+  fileAttente.push(...ops);garderFile();recalculer();surChange();envoyer();
   return true;
 }
 function annuler(){const h=passe.pop();if(!h)return;if(faire(h.inv,'',true)){futur.push(h);surMessage('Annulé : '+h.libelle)}else passe.push(h)}
 function retablir(){const h=futur.pop();if(!h)return;if(faire(h.ops,'',true)){passe.push(h);surMessage('Rétabli : '+h.libelle)}else futur.push(h)}
 
-let actif=false;
+/* ---------- Envoi : rien ne se perd, tout repart tout seul ---------- */
+let actif=false, reveil=null, fileReprise=false;
+const CLE_FILE='planete-asiat-file';
 const etat=s=>{if(sauvegarde!==s){sauvegarde=s;surChange('etat')}};
+const enAttente=()=>fileAttente.length+(enCours?enCours.length:0);
+// Attente que le retour du réseau ou de l'onglet peut écourter
+const dormir=ms=>new Promise(r=>{const f=()=>{clearTimeout(t);if(reveil===f)reveil=null;r()},t=setTimeout(f,ms);reveil=f});
+// Les modifications pas encore parties sont gardées sur l'appareil : elles survivent à un rechargement
+function garderFile(){try{const l=[...(enCours||[]),...fileAttente];l.length?localStorage.setItem(CLE_FILE,JSON.stringify({t:Date.now(),l})):localStorage.removeItem(CLE_FILE)}catch(e){}}
+function renvoyerFile(){
+  if(fileReprise)return;fileReprise=true;
+  try{const g=JSON.parse(localStorage.getItem(CLE_FILE)||'null');if(!g)return;
+    if(Date.now()-g.t<36e5&&Array.isArray(g.l)&&g.l.length&&!enAttente()&&!lecture){fileAttente.push(...g.l);recalculer();surMessage(`${pl(g.l.length,'modification')} en attente ${g.l.length>1?'ont été renvoyées':'a été renvoyée'}.`);envoyer()}else localStorage.removeItem(CLE_FILE)}catch(e){}
+}
+async function ecrire(op){
+  if(op.t==='p'){const d=base.doc('plans/'+op.ev),la=op.ev===ev&&planExiste||(await d.get()).exists;if(la)await d.update({o:op.v});else await d.set({v:2,o:op.v});return}
+  const d=base.doc((op.t==='e'?'evenements':colR(op.ev))+'/'+op.id);
+  if(op.v===null){try{await d.delete()}catch(e){if(e?.code!=='not_found')throw e}return}
+  const la=op.t==='r'&&op.ev===ev?srv.R.has(op.id):(await d.get()).exists;
+  if(la)await d.update(op.v);else if(op.t!=='r'||'nom' in op.v)await d.set(op.v); // retouche d'une réservation effacée ailleurs : on ne la recrée pas à moitié
+}
 async function envoyer(){
-  if(actif)return;actif=true;
+  if(actif)return;actif=true;let essai=0,attendu=false;
   while(fileAttente.length){
     const un=fileAttente.shift();enCours=[un];
     if(un.t==='p')while(fileAttente[0]?.t==='p'&&fileAttente[0].ev===un.ev){const s=fileAttente.shift();enCours=[{...un,v:fondre(enCours[0].v,s.v)}]} // un seul envoi par rafale
-    etat('envoi');
-    const op=enCours[0];
-    try{
-      if(op.t==='p'){const d=base.doc('plans/'+op.ev),la=op.ev===ev&&planExiste||(await d.get()).exists;if(la)await d.update({o:op.v});else await d.set({v:2,o:op.v})}
-      else{const d=base.doc((op.t==='e'?'evenements':colR(op.ev))+'/'+op.id);
-        if(op.v===null)await d.delete();else{const la=op.t==='r'&&op.ev===ev?srv.R.has(op.id):(await d.get()).exists;if(la)await d.update(op.v);else await d.set(op.v)}}
-      appliquer(srv,op);if(op.t==='p'&&op.ev===ev)planExiste=true;enCours=null;recalculer();
-    }catch(e){
-      if(['unavailable','resource_exhausted'].includes(e?.code)||!e?.code){fileAttente.unshift(...enCours);enCours=null;etat('attente');await new Promise(r=>setTimeout(r,4000));continue}
-      fileAttente=[];enCours=null;passe=[];futur=[];recalculer();actif=false;
-      if(e.code==='invalid_argument'){lecture=true;etat('lecture');surMessage('Modification refusée : il faut être invité comme éditeur sur cette page.')}
-      else{etat('absente');surMessage(e.code==='quota_exceeded'?'Espace de stockage plein : rien n’a été enregistré.':'Connexion perdue : recharge la page. La dernière modification n’est pas enregistrée.')}
-      surChange();return;
+    if(sauvegarde!=='attente')etat('envoi');
+    const op=enCours[0],lent=setTimeout(()=>{attendu=true;etat('attente')},6000); // pas de réponse : le réseau manque sûrement
+    try{await ecrire(op);clearTimeout(lent);appliquer(srv,op);if(op.t==='p'&&op.ev===ev)planExiste=true;enCours=null;essai=0;recalculer();garderFile();if(sauvegarde==='attente')etat('envoi')}
+    catch(e){
+      clearTimeout(lent);const c=e?.code;
+      if(c==='invalid_argument'||c==='quota_exceeded'){ // refus définitif : pas le droit d'écrire, ou plus de place
+        fileAttente=[];enCours=null;passe=[];futur=[];recalculer();garderFile();actif=false;
+        if(c==='invalid_argument'){lecture=true;etat('lecture');surMessage('Modification refusée : il faut être invité comme éditeur sur cette page.')}
+        else{etat('ok');surMessage('Espace de stockage plein : rien n’a été enregistré.')}
+        surChange();return;
+      }
+      const passager=!c||c==='unavailable'||c==='resource_exhausted';
+      if(passager||++essai<3){fileAttente.unshift(...enCours);enCours=null;garderFile();attendu=true;etat('attente');await dormir(passager?4000:1500);continue}
+      // refus répété d'une seule modification : on l'écarte et on continue avec les suivantes
+      enCours=null;essai=0;passe=[];futur=[];recalculer();garderFile();surMessage('Une modification n’a pas pu être enregistrée. Vérifie la dernière fiche modifiée.');surChange();
     }
   }
-  actif=false;etat('ok');
+  actif=false;etat(sansEcoute?'reconnexion':'ok');if(attendu)surMessage('Connexion rétablie, tout est enregistré.');
 }
 
+/* ---------- Écoute en direct, relancée toute seule après une coupure ---------- */
+let abo=0, essais=0, minuteurAbo=null, cacheDepuis=0, sansEcoute=false;
+function ecouter(){
+  desabonner.forEach(f=>{try{f()}catch(e){}});clearTimeout(minuteurAbo);const id=ev,n=++abo;let tombe=false;
+  const ko=()=>{if(n!==abo||tombe)return;tombe=sansEcoute=true;essais++;if(!actif)etat('reconnexion');minuteurAbo=setTimeout(ecouter,Math.min(30000,1500*2**Math.min(essais-1,5)))};
+  const vu=(k,s)=>{
+    if(n!==abo)return;
+    if(!s.metadata.fromCache){frais.add(k);sansEcoute=false;if(essais&&pret()){essais=0;surMessage('Connexion rétablie.')}if(pret()){if(sauvegarde==='chargement'||sauvegarde==='reconnexion')etat(actif?'envoi':'ok');renvoyerFile()}}
+    recalculer();surChange();
+  };
+  desabonner=[
+    base.collection(colR(id)).limit(1000).onSnapshot(s=>{if(n!==abo)return;srv.R=new Map(s.docs.map(d=>[d.id,d.data()]));vu('r',s)},ko),
+    base.doc('plans/'+id).onSnapshot(s=>{if(n!==abo)return;srv.P=(s.exists&&s.data().o)||{};planExiste=s.exists;vu('p',s)},ko),
+    base.collection('evenements').onSnapshot(s=>{if(n!==abo)return;srv.E=new Map(s.docs.map(d=>[d.id,d.data()]));recalculer();surChange()},ko)];
+}
 function ouvrir(id){
-  desabonner.forEach(f=>f());desabonner=[];ev=id;frais=new Set;planExiste=false;srv={R:new Map,P:{},E:srv.E};passe=[];futur=[];recalculer();
+  ev=id;frais=new Set;planExiste=false;srv={R:new Map,P:{},E:srv.E};passe=[];futur=[];recalculer();
   try{localStorage.setItem('evenement',id)}catch(e){}
   if(sauvegarde==='ok')etat('chargement');
-  const ko=()=>{etat('absente');surMessage('Connexion perdue : recharge la page.')};
-  const vu=(k,s)=>{if(!s.metadata.fromCache){frais.add(k);if(pret()&&sauvegarde==='chargement')etat('ok')}recalculer();surChange()};
-  desabonner=[
-    base.collection(colR(id)).limit(1000).onSnapshot(s=>{srv.R=new Map(s.docs.map(d=>[d.id,d.data()]));vu('r',s)},ko),
-    base.doc('plans/'+id).onSnapshot(s=>{srv.P=(s.exists&&s.data().o)||{};planExiste=s.exists;vu('p',s)},ko)];
-  surChange('evenement');
+  ecouter();surChange('evenement');
 }
 async function demarrer(){
   base=await window.claude?.use?.('db')??null;
   if(!base){etat('absente');return surChange()}
-  base.collection('evenements').onSnapshot(s=>{srv.E=new Map(s.docs.map(d=>[d.id,d.data()]));recalculer();surChange()},()=>{});
   let id=DEFAUT.id;try{id=localStorage.getItem('evenement')||id}catch(e){}
   ouvrir(id);
   setTimeout(()=>{if(!pret()&&sauvegarde==='chargement')surMessage('Les données tardent à arriver. Vérifie la connexion, la page réessaie toute seule.')},10000);
 }
+// Retour du réseau ou de l'onglet (téléphone sorti de veille) : on renvoie tout de suite et on se rebranche
+addEventListener('online',()=>{reveil?.();if(base&&sansEcoute){essais=Math.min(essais,1);ecouter()}surChange('etat')});
+addEventListener('offline',()=>surChange('etat'));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){cacheDepuis=Date.now();return}
+  reveil?.();if(base&&(sansEcoute||cacheDepuis&&Date.now()-cacheDepuis>60000))ecouter();
+});
 addEventListener('beforeunload',e=>{if(enCours||fileAttente.length)e.preventDefault()});
 
 /* ---------- Calculs de salle ---------- */

@@ -174,9 +174,13 @@ function rendre(force){
   $('resume').innerHTML=pret()?`<span><b>${S.aPlacer.length}</b> à placer </span><span><b>${S.couverts}</b> couverts </span><span><b>${S.placesLibres}</b> places libres</span>`:'';
   peindreEtat();
 }
-const ETATS={chargement:['Chargement…','a'],ok:['Enregistré','o'],envoi:['Enregistrement…','a'],attente:['Hors ligne, nouvel essai…','e'],lecture:['Lecture seule','e'],absente:['Non connecté','e']};
-function peindreEtat(){const[t,c]=ETATS[sauvegarde];$('etat').textContent=t;$('etat').className=c}
-surChange=q=>{if(q==='etat')return peindreEtat();if(q==='evenement'){sel=[];selR=null;choix=null;camPrete=false;vus=false;peindreMenuEv()}if(geste)return aRafraichir=true;rendre();if(q!=='etat')peindreMenuEv();reprendreFiche()};
+const ETATS={chargement:['Chargement…','a'],ok:['Enregistré','o'],envoi:['Enregistrement…','a'],attente:['Hors ligne','e'],reconnexion:['Reconnexion…','e'],lecture:['Lecture seule','e'],absente:['Non connecté','e']};
+function peindreEtat(){
+  const coupe=base&&navigator.onLine===false,n=enAttente(),[t,c]=ETATS[coupe&&sauvegarde!=='lecture'?'attente':sauvegarde];$('etat').textContent=t;$('etat').className=c;
+  const b=$('reseau'),hors=coupe||sauvegarde==='attente',rec=sauvegarde==='reconnexion';b.hidden=!(hors||rec);
+  b.textContent=hors?(n?`Hors ligne. ${pl(n,'modification')} ${n>1?'gardées':'gardée'} sur cet appareil : ${n>1?'elles partiront':'elle partira'} toute seule au retour du réseau.`:'Hors ligne. Tu peux continuer : tes modifications partiront toutes seules au retour du réseau.'):'Connexion perdue, reconnexion en cours. La liste affichée peut dater de quelques instants.';
+}
+surChange=q=>{peindreEtat();if(q==='etat')return;if(q==='evenement'){sel=[];selR=null;choix=null;camPrete=false;vus=false;peindreMenuEv()}if(geste)return aRafraichir=true;rendre();if(q!=='etat')peindreMenuEv();reprendreFiche()};
 let minuteur,action=null;
 surMessage=(t,a)=>{action=a?.[1]||null;$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!a;$('toast').lastElementChild.textContent=a?.[0]||'';$('toast').hidden=false;clearTimeout(minuteur);minuteur=setTimeout(()=>$('toast').hidden=true,a?8000:4500)};
 $('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;action?.()};
