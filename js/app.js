@@ -31,7 +31,7 @@ function contenu(S,{image}={}){
       else if(conseil?.has(t.id))cls.push('conseil');
       else if(q&&!l.some(x=>correspond(x,S))&&norm(t.num)!==q.replace(/^table\s*/,''))cls.push('fane');
     }
-    return dessinTable(t,{cls:cls.join(' '),l1:t.num,nom:l.map(x=>x.nom+(x.prenom&&memes.has(x.nom)?` ${x.prenom[0]}.`:'')).join(' / '),bas:l.length?`${n} pers.`:`${t.s} pl.`,alerte:S.enAlerte.has(t.id),voisins:t.g?parG.get(t.g).filter(x=>x!==t):[],image,gros:!image&&mode==='service'&&cam.k<.38,titre:`Table ${t.num}, ${pl(t.s,'place')}, ${l.length?l.map(complet).join(', ')+', '+pl(n,'personne'):'libre'}`});
+    return dessinTable(t,{cls:cls.join(' '),l1:t.num,nom:l.map(x=>x.nom+(x.prenom&&memes.has(x.nom)?` ${x.prenom[0]}.`:'')).join(' / '),bas:l.length?`${n} pers.`:`${t.s} pl.`,alerte:S.enAlerte.has(t.id),voisins:t.g?parG.get(t.g).filter(x=>x!==t):[],image,gros:!image&&mode==='service'&&cam.k<GROS,titre:`Table ${t.num}, ${pl(t.s,'place')}, ${l.length?l.map(complet).join(', ')+', '+pl(n,'personne'):'libre'}`});
   }).join('');
   const G=[...parG.values()].filter(l=>l.length>1).map(l=>l.map(t=>`<rect class="asm" x="${-t.w/2-5}" y="${-t.h/2-5}" width="${t.w+10}" height="${t.h+10}" rx="8" transform="translate(${t.x} ${t.y}) rotate(${t.r||0})"/>`).join('')).join('');
   return E+G+T;
@@ -42,14 +42,15 @@ function poignees(S){
   const p=1/cam.k,c=(x,y,h,cur)=>`<rect class="poi" data-h="${h}" x="${x-6*p}" y="${y-6*p}" width="${12*p}" height="${12*p}" rx="${2*p}" style="cursor:${cur};stroke-width:${1.6*p}"/><circle class="poi-z" data-h="${h}" cx="${x}" cy="${y}" r="${Math.min(15,Math.max(8,Math.min(o.w,o.h)*cam.k/2.6))*p}" style="cursor:${cur}"/>`,w=o.w/2,h=o.h/2,gx=o.w*cam.k>28,gy=o.h*cam.k>28;
   return`<g transform="translate(${o.x} ${o.y}) rotate(${o.r||0})"><rect class="cad" x="${-w}" y="${-h}" width="${o.w}" height="${o.h}" style="stroke-width:${1.4*p}"/><path class="cad" d="M0 ${-h}V${-h-(o.k==='table'?36:0)-26*p}" style="stroke-width:${1.4*p}"/>${gy?c(w,0,'1,0','ew-resize')+c(-w,0,'-1,0','ew-resize'):''}${gx?c(0,h,'0,1','ns-resize'):''}${c(w,h,'1,1','nwse-resize')}<circle class="poi" data-h="r" cx="0" cy="${-h-(o.k==='table'?36:0)-26*p}" r="${7*p}" style="cursor:grab;stroke-width:${1.6*p}"/><circle class="poi-z" data-h="r" cx="0" cy="${-h-(o.k==='table'?36:0)-26*p}" r="${16*p}" style="cursor:grab"/></g>`;
 }
+const GROS=.62; // en dessous de ce zoom, le nom du client prend toute la table
 function dessiner(S=salle(tmp?.v)){
   const s=S.O.find(o=>o.k==='salle'),f=document.activeElement?.closest?.('#plan [data-o]')?.dataset.o;
-  $('monde').innerHTML=`<g class="plan">${dessinSalle(s)}<rect class="grille" width="${s.w}" height="${s.h}" fill="url(#${mode==='plan'?'g1':'g2'})"/>${contenu(S)}${dessinEchelle(s)}</g>${reperes.map(([x1,y1,x2,y2])=>`<path class="rep" d="M${x1} ${y1}L${x2} ${y2}" style="stroke-width:${1.2/cam.k}"/>`).join('')}${poignees(S)}`;
+  $('monde').innerHTML=`<g class="halo">${[26,16,8].map(d=>`<rect x="${-d-10}" y="${-d+2}" width="${s.w+2*d+20}" height="${s.h+2*d+20}" rx="${d+6}"/>`).join('')}</g><g class="plan">${dessinSalle(s)}<rect class="grille" width="${s.w}" height="${s.h}" fill="url(#${mode==='plan'?'g1':'g2'})"/><rect class="grille" width="${s.w}" height="${s.h}" fill="url(#vig)"/>${contenu(S)}${dessinEchelle(s)}</g>${reperes.map(([x1,y1,x2,y2])=>`<path class="rep" d="M${x1} ${y1}L${x2} ${y2}" style="stroke-width:${1.2/cam.k}"/>`).join('')}${poignees(S)}`;
   if(f)[...$('monde').querySelectorAll('[data-o]')].find(g=>g.dataset.o===f)?.focus({preventScroll:true});
-  $('plan').classList.toggle('modif',mode==='plan');dessiner.gros=cam.k<.38;cadrer();
+  $('plan').classList.toggle('modif',mode==='plan');dessiner.gros=cam.k<GROS;cadrer();
 }
 function cadrer(){
-  if(cam.k<.38!==dessiner.gros&&mode==='service')return dessiner(); // les noms grossissent quand on s'éloigne
+  if(cam.k<GROS!==dessiner.gros&&mode==='service')return dessiner(); // les noms grossissent quand on s'éloigne
   $('monde').setAttribute('transform',`translate(${cam.x} ${cam.y}) scale(${cam.k})`);$('plan').classList.toggle('loin',cam.k<.31);$('plan').classList.toggle('moyen',cam.k<.38);
   $('z-pc').textContent=Math.round(cam.k*200)+' %';
 }
@@ -77,7 +78,7 @@ function peindreListe(S){
   $('filtres').innerHTML=FILTRES.map(([k,n,f,option])=>{const c=S.L.filter(f).length;return filtre===k||!option||c&&(k!=='attendus'||S.arrives.length)?`<button data-f="${k}" aria-pressed="${filtre===k}">${n} <b>${c}</b></button>`:''}).join('');
   const f=recherche?()=>true:FILTRES.find(x=>x[0]===filtre)[2],v={prio:r=>r.prio||9999,nom:r=>norm(r.nom),pers:r=>-r.pers,table:r=>r.tables.length?cleNum(nums(r.tables,S.parId)):'zz'}[tri];
   const l=S.L.filter(r=>f(r)&&correspond(r,S)).sort((a,b)=>{const x=v(a),y=v(b);return x<y?-1:x>y?1:a.prio-b.prio});
-  $('corps').innerHTML=l.map(r=>`<tr data-r="${esc(r.id)}" class="${selR===r.id?'on ':''}${r.statut==='annulee'?'ann':''}"><td class="pr">${r.prio||''}</td><td class="qui"><b>${esc(r.nom)}</b> <span>${esc(r.prenom)}</span><small class="mini">${r.telv?`<em title="Téléphone à vérifier">${esc(r.tel)}</em>`:esc(r.tel||'Sans téléphone')}${r.heure?' · '+esc(r.heure):''}${etiquettes(r).length?' · '+etiquettes(r).join(', '):''}${r.arrive?' · <i class="ok">Arrivé</i>':r.statut==='attente'?' · <i class="att">À confirmer</i>':''}</small></td><td class="large">${r.telv?`<em>${esc(r.tel)}</em>`:esc(r.tel||'')}</td><td class="pe">${r.pers}</td><td class="tb">${r.statut==='annulee'?'':`<input id="tb-${esc(r.id)}" value="${esc(nums(r.tables,S.parId))}" placeholder="–" aria-label="Table de ${esc(complet(r))}" autocomplete="off">`}</td><td class="large">${libelleStatut(r)}</td><td class="large">${esc([r.heure,...etiquettes(r),r.acompte?'acompte '+euros(r.acompte):'',r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')
+  $('corps').innerHTML=l.map(r=>`<tr data-r="${esc(r.id)}" class="${selR===r.id?'on ':''}${r.statut==='annulee'?'ann':r.arrive?'e-arr':r.statut==='attente'?'e-att':r.tables.length?'e-res':'e-ap'}"><td class="pr">${r.prio||''}</td><td class="qui"><b>${esc(r.nom)}</b> <span>${esc(r.prenom)}</span><small class="mini">${r.telv?`<em title="Téléphone à vérifier">${esc(r.tel)}</em>`:esc(r.tel||'Sans téléphone')}${r.heure?' · '+esc(r.heure):''}${etiquettes(r).length?' · '+etiquettes(r).join(', '):''}${r.arrive?' · <i class="ok">Arrivé</i>':r.statut==='attente'?' · <i class="att">À confirmer</i>':''}</small></td><td class="large">${r.telv?`<em>${esc(r.tel)}</em>`:esc(r.tel||'')}</td><td class="pe">${r.pers}</td><td class="tb">${r.statut==='annulee'?'':`<input id="tb-${esc(r.id)}" value="${esc(nums(r.tables,S.parId))}" placeholder="–" aria-label="Table de ${esc(complet(r))}" autocomplete="off">`}</td><td class="large">${libelleStatut(r)}</td><td class="large">${esc([r.heure,...etiquettes(r),r.acompte?'acompte '+euros(r.acompte):'',r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')
     ||`<tr class="vide"><td colspan="7">${!pret()?'Chargement des réservations…':recherche?'Aucun résultat.':filtre==='aplacer'&&S.actives.length?'Tout le monde est placé.':'Rien à afficher ici.'}</td></tr>`;
 }
 
@@ -89,7 +90,7 @@ function propService(S){
   const r=selR&&S.L.find(x=>x.id===selR);
   if(r){
     const st=r.statut==='annulee'?'ann':r.arrive?'arr':r.statut==='attente'?'att':'res';
-    let o=`<div class="tete"><div><p class="sur">Fiche client${r.prio?' · n° '+r.prio:''}</p><h2>${esc(complet(r))}</h2></div>${B('fermer','','nu','fermer')}</div>
+    let o=`<div class="tete"><div class="qui-f"><span class="av ${st}" aria-hidden="true">${esc(((r.nom||'?')[0]+((r.prenom||'')[0]||'')).toUpperCase())}</span><div><p class="sur">Fiche client${r.prio?' · n° '+r.prio:''}</p><h2>${esc(complet(r))}</h2></div></div>${B('fermer','','nu','fermer')}</div>
     <p class="etqs"><span class="etat-r ${st}">${libelleStatut(r)}</span>${etiquettes(r).map(t=>`<span class="puce">${t}</span>`).join('')}</p>
     <div class="carte"><div><small>Table</small><b>${esc(nums(r.tables,S.parId))||'À placer'}</b>${r.tables.length?`<span>${pl(r.places,'place')}</span>`:''}</div><div><small>Personnes</small><b>${r.pers}</b>${r.enf?`<span>dont ${pl(r.enf,'enfant')}</span>`:''}</div><div><small>Heure</small><b>${esc(r.heure)||'–'}</b></div></div>
     <dl><dt>Téléphone</dt><dd class="tel">${r.tel?`${esc(r.tel)}${r.telv?' <em>à vérifier</em>':''}`:'Non renseigné'}</dd><dt>Acompte</dt><dd>${r.acompte?`<b>${euros(r.acompte)}</b> versé`:'Aucun'}</dd>${r.note?`<dt>Remarque</dt><dd>${esc(r.note)}</dd>`:''}${r.cree?`<dt>Réservé le</dt><dd>${new Date(r.cree).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</dd>`:''}</dl>`;
@@ -171,7 +172,7 @@ function rendre(force){
   $('b-annuler').disabled=!passe.length;$('b-annuler').title=passe.length?'Annuler : '+passe.at(-1).libelle:'Annuler';$('b-retablir').disabled=!futur.length;
   document.querySelectorAll('[data-besoin]').forEach(b=>b.disabled=sel.length<+b.dataset.besoin);$('b-tableau').setAttribute('aria-pressed',tableau);
   const e=evenement();$('ev-nom').textContent=e.nom;const[ja,jm,jj]=String(e.date||'').split('-').map(Number),jn=ja?Math.round((new Date(ja,jm-1,jj)-new Date(new Date().setHours(0,0,0,0)))/864e5):-1;$('jour').hidden=jn<0;$('jour').textContent=jn?'J-'+jn:'Ce soir';$('b-liste-n').textContent=S.aPlacer.length?` (${S.aPlacer.length})`:'';
-  $('resume').innerHTML=pret()?`<span><b>${S.aPlacer.length}</b> à placer </span><span><b>${S.couverts}</b> couverts </span><span><b>${S.placesLibres}</b> places libres</span>`:'';
+  $('resume').innerHTML=pret()?`<span class="${S.aPlacer.length?'reste':'bon'}"><b>${S.aPlacer.length}</b> à placer </span><span><b>${S.couverts}</b> couverts </span><span><b>${S.placesLibres}</b> places libres</span>`:'';
   peindreEtat();
 }
 const ETATS={chargement:['Chargement…','a'],ok:['Enregistré','o'],envoi:['Enregistrement…','a'],attente:['Hors ligne','e'],reconnexion:['Reconnexion…','e'],lecture:['Lecture seule','e'],absente:['Non connecté','e']};

@@ -29,3 +29,5 @@ Cadrage : `docs/superpowers/specs/2026-12-21-plan-de-salle-design.md`.
 - Formulaire de réservation : tables libres proposées selon le nombre de personnes, alerte si le nom ou le téléphone existe déjà, particularités en un geste (`TAGS` dans `js/donnees.js`), acompte, « Enregistrer et en ajouter une autre ».
 - Nouveaux champs facultatifs d'une réservation : `enf`, `acompte`, `tags`, `cree`. Ils suivent l'export et l'import Excel.
 - La fiche de réservation s'ouvre en panneau à côté du plan (et non par-dessus) : toucher une table l'ajoute ou la retire, les tables proposées sont en pointillé, la capacité est vérifiée en direct. Sur téléphone, l'écran est partagé : plan en haut, fiche en bas ; « Agrandir le plan pour choisir » réduit la fiche à une barre le temps du choix.
+
+**Coupure de réseau.** Les modifications faites hors ligne sont gardées sur l'appareil et repartent toutes seules au retour du réseau, même après un rechargement de la page. L'écoute en direct se rebranche seule après une coupure ou une sortie de veille ; un bandeau indique l'état « hors ligne » et le nombre de modifications en attente.
