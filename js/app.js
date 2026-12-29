@@ -241,7 +241,9 @@ const modif=(l,f,txt)=>faire([{t:'p',v:patch(l,f)}],txt)&&rendre(true);
 const choisis=()=>{const O=objets();return sel.map(i=>O.find(o=>o.id===i)).filter(o=>o&&o.k!=='salle')};
 const numLibre=(T,n=1)=>{const p=new Set(T.map(t=>norm(t.num)));const r=[];for(let i=1;r.length<n;i++)if(!p.has(String(i))&&i>Math.max(0,...T.map(t=>parseInt(t.num)||0)))r.push(String(i));return r};
 function centreVue(){const b=$('plan').getBoundingClientRect(),s=objets().find(o=>o.k==='salle'),lim=(v,m)=>Math.round(Math.max(60,Math.min(m-60,v))/5)*5;return[lim((b.width/2-cam.x)/cam.k,s.w),lim((b.height/2-cam.y)/cam.k,s.h)]}
-function ajouter(o){const[x,y]=centreVue(),id='x'+nouvelId();if(o.k==='table')o.num=numLibre(objets().filter(t=>t.k==='table'))[0];if(faire([{t:'p',v:{[id]:{x,y,r:0,...o}}}],o.k==='table'?`Table ${o.num} ajoutée`:`${TYPES[o.k][0]} ajouté`)){sel=[id];outil='select';rendre(true)}}
+function ajouter(o){
+  let[x,y]=centreVue();const id='x'+nouvelId(),s=objets().find(q=>q.k==='salle');if(o.k==='porte'){x=Math.max(o.w/2,Math.min(s.w-o.w/2,x));y=o.h/2} // une porte se pose contre le mur du haut
+  if(o.k==='table')o.num=numLibre(objets().filter(t=>t.k==='table'))[0];if(faire([{t:'p',v:{[id]:{x,y,r:0,...o}}}],o.k==='table'?`Table ${o.num} ajoutée`:`${TYPES[o.k][0]} ajouté`)){sel=[id];outil='select';rendre(true);if(o.k==='porte')montrer([id])}}
 function dupliquer(){
   const l=choisis();if(!l.length)return;const nT=numLibre(objets().filter(t=>t.k==='table'),l.filter(o=>o.k==='table').length),v={},g=new Map,c=cadre(l),s=objets().find(o=>o.k==='salle'),dx=c.x2+40<s.w?40:-40,dy=c.y2+40<s.h?40:-40;
   for(const{id,av,...o}of l){const n='x'+nouvelId();if(o.k==='table')o.num=nT.shift();if(o.g){if(!g.has(o.g))g.set(o.g,nouvelId());o.g=g.get(o.g)}v[n]={...o,x:o.x+dx,y:o.y+dy}}

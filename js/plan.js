@@ -46,10 +46,11 @@ const matiere=o=>MAT_DE[o.k]?.includes(o.m)?o.m:o.k==='pilier'&&o.f==='rond'?'or
 const GARNIS={bacs:'Bacs inox',plats:'Plats ronds',vide:'Sans garniture'};
 /* La bibliothèque du menu « Élément » : [clé, nom, objet de départ] par famille */
 const CATALOGUE=[
+  ['Entrées et portes',[['entree','Grande entrée',{k:'porte',n:'Entrée',w:320,h:130}],['porte-double','Porte double',{k:'porte',n:'Entrée',w:180,h:90}],['porte','Porte simple',{k:'porte',w:90,h:90}]]],
   ['Assises',[['banquette','Banquette droite',{k:'banquette',w:180,h:55}],['banquette-arc','Banquette courbe',{k:'banquette',f:'arc',w:320,h:320,a:120,e:55}],['banquette-noire','Banquette noire',{k:'banquette',w:180,h:55,m:'noir'}],['chaise','Chaise cuir',{k:'chaise',w:45,h:45}],['chaise-bois','Chaise bois',{k:'chaise',w:45,h:45,ch:'bois'}],['tabouret','Tabouret',{k:'chaise',w:40,h:40,ch:'tab'}]]],
   ['Buffets',[['buffet','Buffet droit',{k:'buffet',n:'Buffet',w:300,h:120}],['buffet-ovale','Îlot ovale',{k:'buffet',n:'Buffet',f:'rond',w:340,h:200}],['buffet-rond','Îlot rond',{k:'buffet',n:'Buffet',f:'rond',w:220,h:220}],['buffet-quart','Arc, quart de cercle',{k:'buffet',f:'arc',w:460,h:460,a:90,e:90}],['buffet-demi','Arc, demi-cercle',{k:'buffet',f:'arc',w:400,h:400,a:180,e:90}],['buffet-couronne','Couronne',{k:'buffet',f:'arc',w:400,h:400,a:360,e:90}]]],
   ['Comptoirs',[['bar','Comptoir droit',{k:'bar',n:'Bar',w:300,h:80}],['bar-arc','Comptoir arrondi',{k:'bar',f:'arc',w:300,h:300,a:180,e:70}],['caisse','Caisse',{k:'bar',n:'Caisse',w:110,h:70}],['dj','Espace DJ',{k:'dj',n:'DJ',w:200,h:100}]]],
-  ['Murs et ouvertures',[['cloison','Cloison',{k:'cloison',w:200,h:12}],['cloison-arc','Mur courbe',{k:'cloison',f:'arc',w:300,h:300,a:90,e:12}],['pilier','Pilier carré',{k:'pilier',w:40,h:40}],['colonne','Colonne dorée',{k:'pilier',f:'rond',w:70,h:70}],['porte','Porte simple',{k:'porte',w:90,h:90}],['porte-double','Porte double',{k:'porte',n:'Entrée',w:180,h:90}],['fenetre','Fenêtre',{k:'fenetre',w:200,h:14}]]],
+  ['Murs et fenêtres',[['cloison','Cloison',{k:'cloison',w:200,h:12}],['cloison-arc','Mur courbe',{k:'cloison',f:'arc',w:300,h:300,a:90,e:12}],['pilier','Pilier carré',{k:'pilier',w:40,h:40}],['colonne','Colonne dorée',{k:'pilier',f:'rond',w:70,h:70}],['fenetre','Fenêtre',{k:'fenetre',w:200,h:14}]]],
   ['Décor',[['jardiniere','Jardinière',{k:'jardiniere',w:160,h:45}],['plante','Plante',{k:'plante',w:60,h:60}],['ecran','Écran',{k:'ecran',w:140,h:12}],['jeux','Jeux',{k:'jeux',n:'Jeux',w:70,h:70}],['texte','Texte',{k:'texte',n:'Cuisine',w:220,h:60}],['zone','Zone libre',{k:'zone',n:'Zone',w:300,h:200}]]]];
 
 
@@ -133,7 +134,11 @@ const garnir=(g,pts,pw,ph)=>g==='vide'||pw<8||ph<8?'':pts.map(([x,y,t],i)=>g==='
 const haie=(pts,r)=>[['j2',1,0],['j3',.82,1]].map(([k,z,p])=>{const q=(r*z).toFixed(1);return`<path class="${k}" d="${pts.map(([x,y],i)=>i%2===p?`M${(x-q).toFixed(1)} ${y.toFixed(1)}a${q} ${q} 0 1 0 ${2*q} 0a${q} ${q} 0 1 0 ${-2*q} 0`:'').join('')}"/>`}).join('');
 function dessinElement(o,cls=''){
   let c=forme(o),lab=o.n;const a=o.w/2,b=o.h/2,arc=o.f==='arc',A=arc?arcA(o):0,E=arc?arcE(o):0,lm=arc?arcLong(o):0,clic=`<rect class="zone-clic" x="${-a}" y="${-b}" width="${o.w}" height="${o.h}"/>`;
-  if(o.k==='porte'){const double=o.w>=130,l=double?o.w/2:o.w,x=-a,y=-b;c=`${clic}<rect class="baie" x="${x}" y="${y-17}" width="${o.w}" height="30"/>`+(double?`<path class="vant" d="M${x} ${y}V${y+l}M${-x} ${y}V${y+l}"/><path class="arc" d="M${x} ${y}V${y+l}A${l} ${l} 0 0 0 0 ${y}A${l} ${l} 0 0 0 ${-x} ${y+l}V${y}Z"/>`:`<path class="vant" d="M${x} ${y}V${y+l}"/><path class="arc" d="M${x} ${y}V${y+l}A${l} ${l} 0 0 0 ${-x} ${y}Z"/>`)}
+  if(o.k==='porte'){ // moins de 130 cm : un battant ; au-delà : deux ; à partir de 240 cm : une vitre fixe de chaque côté
+    const vitre=o.w>=240?o.w*.2:0,W=o.w-2*vitre,double=o.w>=130,l=double?W/2:W,x=-W/2,y=-b;
+    c=`${clic}<rect class="baie" x="${-a}" y="${y-17}" width="${o.w}" height="30"/>`+
+      (double?`<path class="arc" d="M${x} ${y}V${y+l}A${l} ${l} 0 0 0 0 ${y}A${l} ${l} 0 0 0 ${-x} ${y+l}V${y}Z"/><path class="vant" d="M${x} ${y}V${y+l}M${-x} ${y}V${y+l}"/>`:`<path class="arc" d="M${x} ${y}V${y+l}A${l} ${l} 0 0 0 ${-x} ${y}Z"/><path class="vant" d="M${x} ${y}V${y+l}"/>`)+
+      `${vitre?`<rect class="tapis" x="${-W*.27}" y="${y+4}" width="${W*.54}" height="${Math.max(20,o.h-6)}" rx="10"/>`:''}`+(vitre?[-a,-x].map(p=>`<rect class="vitre" x="${p}" y="${y-13}" width="${vitre}" height="11" rx="3"/>`).join('')+`<path class="vant" d="M${-a} ${y-14}V${y}M${a} ${y-14}V${y}"/>`:'')}
   if(['buffet','bar','dj','pilier','banquette','jeux'].includes(o.k))c=ombre(o)+c;
   if(o.k==='pilier')c+=o.f==='rond'?`<ellipse class="fin" rx="${a*.68}" ry="${b*.68}"/>`:`<rect class="fin" x="${-a+7}" y="${-b+7}" width="${Math.max(0,o.w-14)}" height="${Math.max(0,o.h-14)}" rx="4"/>`;
   if(o.k==='dj'&&Math.max(o.w,o.h)>=150){const v=o.h>o.w,d=Math.max(o.w,o.h)*.3,r=Math.min(Math.min(o.w,o.h)*.36,42);c+=[-d,d].map(p=>`<circle class="vin" cx="${v?0:p}" cy="${v?p:0}" r="${r}"/><circle class="fin" cx="${v?0:p}" cy="${v?p:0}" r="${r*.72}"/><circle class="mets k0" cx="${v?0:p}" cy="${v?p:0}" r="${r*.34}"/>`).join('')}
@@ -153,7 +158,7 @@ function dessinElement(o,cls=''){
   if(o.k==='plante'){const R=Math.min(a,b);c=`${clic}<circle class="pot" r="${(R*.5).toFixed(1)}"/>`+Array.from({length:6},(_,i)=>`<circle class="j2" cx="${(Math.cos(i*Math.PI/3)*R*.52).toFixed(1)}" cy="${(Math.sin(i*Math.PI/3)*R*.52).toFixed(1)}" r="${(R*.4).toFixed(1)}"/>`).join('')+`<circle class="j3" r="${(R*.36).toFixed(1)}"/>`}
   if(o.k==='fenetre'&&!arc)c+=`<path class="fin" d="M${-a} 0H${a}"/>`;
   if(o.k==='texte'){c=clic;lab=o.n||'Texte'}
-  const m=matiere(o),haut=o.k==='porte'?b+24:o.k==='zone'?7:8,fs=o.k==='texte'?Math.max(12,Math.min(o.h*.7,o.w/(lab.length*.5))):o.k==='buffet'?34:o.k==='porte'?20:26;
+  const m=matiere(o),haut=o.k==='porte'?b+(o.w>=240?36:24):o.k==='zone'?7:8,fs=o.k==='texte'?Math.max(12,Math.min(o.h*.7,o.w/(lab.length*.5))):o.k==='buffet'?34:o.k==='porte'?(o.w>=240?34:22):26;
   const fa=Math.min(fs,o.k==='buffet'?fs:E*.6),ly=o.k==='texte'?fs*.35:haut,ya=o.k==='buffet'?-(b-E)+fa:-(b-E/2); // sur un arc : nom sur la bande, ou dans le creux pour un buffet
   return`<g class="e ${o.k} f-${o.f||'rect'}${m?' m-'+m:''} ${cls}" data-o="${esc(o.id)}" transform="translate(${o.x} ${o.y}) rotate(${o.r||0})">${c}${lab?arc&&A<359.5?`<text transform="translate(0 ${ya.toFixed(1)}) rotate(${-(o.r||0)})" y="${(fa*.34).toFixed(1)}" font-size="${fa.toFixed(1)}">${esc(lab)}</text>`:`<text transform="rotate(${-(o.r||0)})" y="${ly}" font-size="${typeof fs==='number'?fs.toFixed(1):fs}">${esc(lab)}</text>`:''}</g>`;
 }
