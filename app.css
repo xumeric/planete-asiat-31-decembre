@@ -237,7 +237,6 @@ tr:hover .tb input{background:var(--plein)}
 .t:focus-visible .c{stroke:var(--p-sel);stroke-width:5}
 .t.sel .bd{opacity:0}
 .t.sel .c,.e.sel .c{stroke:var(--p-sel);stroke-width:5}
-.e.sel .vant{stroke:var(--p-sel)}
 .e.sel .zone-clic{stroke:var(--p-sel);stroke-width:3;stroke-dasharray:9 6}
 .t.conseil .c{stroke:var(--p-sel);stroke-width:4;stroke-dasharray:10 6}
 .t.fane{opacity:.25}

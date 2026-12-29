@@ -138,7 +138,8 @@ function propPlan(S){
     const aspect=[T||o.k==='chaise'?liste('p-ch',T?'Chaises':'Modèle',Object.entries(CHAISES),o.ch||'cuir',T&&R?'':'w'):'',
       R?liste('p-sa','Grand côté 1',Object.entries(COTES),A)+liste('p-sb','Grand côté 2',Object.entries(COTES),Z):'',
       R&&(A==='b'||Z==='b')?liste('p-m','Couleur des banquettes',noms(MAT_DE.table),o.m||'bordeaux','w'):'',
-      !T&&MAT_DE[o.k]?liste('p-m',o.k==='banquette'?'Couleur':'Matière',noms(MAT_DE[o.k]),matiere(o),'w'):'',
+      !T&&MAT_DE[o.k]?liste('p-m',['banquette','porte'].includes(o.k)?'Couleur':'Matière',noms(MAT_DE[o.k]),matiere(o),'w'):'',
+      o.k==='porte'?liste('p-d','Modèle',[['vitree','Vitrée'],['pleine','Pleine']],o.d==='pleine'?'pleine':'vitree','w'):'',
       o.k==='buffet'?liste('p-d','Garniture',Object.entries(GARNIS),GARNIS[o.d]?o.d:arc||o.f==='rond'?'plats':'bacs','w'):''].join('');
     return`<div class="tete"><h2>${T?'Table '+esc(o.num):TYPES[o.k][0]}</h2>${B('fermer','','nu','fermer')}</div><div class="g">
     ${T?champ('p-num','Numéro',o.num,'text','maxlength="6" autocomplete="off"')+champ('p-s','Places',o.s,'number','min="1" max="60"'):`<div class="w">${champ('p-n',o.k==='texte'?'Texte affiché':'Nom affiché',o.n||'','text','maxlength="24" autocomplete="off"')}</div>`}
@@ -320,7 +321,7 @@ $('props').addEventListener('change',e=>{
   if(i==='p-ch')return modif([o],()=>({ch:v==='cuir'?'':v}),'Chaises modifiées');
   if(i==='p-sa'||i==='p-sb'){const bx=o.f==='box';return modif([o],()=>({f:'rect',sa:i==='p-sa'?v:bx?'b':o.sa||'',sb:i==='p-sb'?v:bx?'b':o.sb||''}),'Assises modifiées')}
   if(i==='p-m')return modif([o],()=>({m:v}),'Aspect modifié');
-  if(i==='p-d')return modif([o],()=>({d:v}),'Garniture modifiée');
+  if(i==='p-d')return modif([o],()=>({d:v}),'Aspect modifié');
   if(i==='p-inv')return modif([o],()=>({inv:e.target.checked}),'Dossier retourné');
   if(i==='p-f'){const m=Math.max(o.w,o.h);return modif([o],()=>v==='arc'?{f:v,w:Math.max(m,240),h:Math.max(m,240),a:o.a||120,e:o.e||Math.max(10,Math.min(o.w,o.h,110))}:o.f==='arc'?(v==='rond'?{f:v}:{f:v,w:Math.min(o.w,300),h:Math.round(arcE(o))}):v==='rond'&&o.k==='table'?{f:v,w:Math.min(m,180),h:Math.min(m,180)}:v==='tete'?{f:v,w:Math.max(o.w,300),h:Math.min(o.h,90)}:o.f==='rond'&&o.k==='table'?{f:v,h:70}:{f:v},'Forme modifiée')}
   if(i==='p-bouts')return modif([o],()=>({bouts:e.target.checked}),'Chaises en bout');
