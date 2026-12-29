@@ -51,13 +51,14 @@
     <div class="defile"><table id="table-r"><thead class="cache"><tr><th>Personnes</th><th>Groupe</th><th>Table</th></tr></thead><tbody id="corps"></tbody></table></div>
   </aside>
   <section id="centre" aria-label="Plan de la salle">
-    <div id="bandeau"><p id="resume" aria-live="polite"></p><details class="menu droite" id="alertes" hidden><summary class="btn"></summary><div id="al-l"></div></details><button data-mode="plan" data-i="crayon" class="btn">Modifier le plan</button></div>
+    <div id="bandeau"><p id="resume" aria-live="polite"></p><details class="menu droite" id="alertes" hidden><summary class="btn"></summary><div id="al-l"></div></details><button data-outil="joindre" data-i="assembler" class="btn" id="b-joindre" title="Mettre plusieurs tables ensemble">Rassembler</button><button data-mode="plan" data-i="crayon" class="btn">Modifier le plan</button></div>
     <div id="outils" role="toolbar" aria-label="Outils du plan">
       <div class="paire"><button data-outil="select" class="ic" data-i="select" aria-label="Sélectionner" title="Sélectionner et déplacer"></button><button data-outil="multi" class="ic" data-i="multi" aria-label="Zone" title="Sélectionner plusieurs objets"></button><button data-outil="main" class="ic" data-i="main" aria-label="Main" title="Se déplacer sur le plan"></button></div>
       <details class="menu"><summary class="btn" data-i="plus">Table</summary><div id="menu-tables"></div></details>
       <details class="menu"><summary class="btn" data-i="plus">Élément</summary><div id="menu-elements"></div></details>
       <button data-outil="numero" class="btn" data-i="numero" title="Renuméroter les tables en les touchant dans l’ordre">Numéroter</button>
-      <div class="paire"><button id="b-dup" class="ic" data-i="copier" data-besoin="1" aria-label="Dupliquer" title="Dupliquer (Ctrl D)"></button><button id="b-tour" class="ic" data-i="tourner" data-besoin="1" aria-label="Pivoter" title="Pivoter de 90° (R)"></button><button id="b-asm" class="ic" data-i="assembler" data-besoin="2" aria-label="Assembler" title="Assembler les tables"></button><button id="b-sep" class="ic" data-i="separer" data-besoin="2" aria-label="Séparer" title="Séparer les tables"></button><button id="b-sup" class="ic" data-i="poubelle" data-besoin="1" aria-label="Supprimer" title="Supprimer"></button></div>
+      <button data-outil="joindre" class="btn" data-i="assembler" title="Mettre plusieurs tables ensemble">Rassembler</button>
+      <div class="paire"><button id="b-dup" class="ic" data-i="copier" data-besoin="1" aria-label="Dupliquer" title="Dupliquer (Ctrl D)"></button><button id="b-tour" class="ic" data-i="tourner" data-besoin="1" aria-label="Pivoter" title="Pivoter de 90° (R)"></button><button id="b-sep" class="ic" data-i="separer" data-besoin="2" aria-label="Séparer" title="Séparer les tables"></button><button id="b-sup" class="ic" data-i="poubelle" data-besoin="1" aria-label="Supprimer" title="Supprimer"></button></div>
       <button data-page="plan" class="p" id="b-fini">Terminer</button>
     </div>
     <svg id="plan" role="group" aria-label="Plan interactif"><defs><pattern id="g1" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none"/></pattern></defs><g id="monde"></g></svg>

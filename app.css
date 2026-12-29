@@ -472,6 +472,7 @@ body.f-ouverte.hors-plan main{padding-right:420px}
   .tb input{min-height:40px}
   #bandeau{min-height:48px;padding:0 8px 0 16px;gap:6px}
   #bandeau .btn{min-height:40px}
+  #b-joindre{display:none} /* au téléphone : toucher une table, puis « Rassembler » */
   #bandeau>button.btn{width:44px;padding:0;gap:0;font-size:0}
   #resume{display:grid;grid-template-columns:auto auto;justify-content:start;gap:0 14px;height:auto;line-height:19px;font-size:12px}
   #resume .occ{display:none}
