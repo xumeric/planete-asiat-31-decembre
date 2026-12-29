@@ -10,25 +10,25 @@
 <link rel="stylesheet" href="app.css">
 <style id="css-plan">
 .plan text{font-family:Inter,"Segoe UI",Arial,sans-serif;text-anchor:middle;pointer-events:none;fill:var(--p-texte)}
-.mur{fill:var(--p-mur)}.sol{fill:var(--p-sol)}
-.ch{fill:var(--p-chaise);stroke:var(--p-chaise-t);stroke-width:1}.cd{fill:var(--p-dossier)}.om{fill:#000;opacity:.07}.bq{fill:var(--p-banq);stroke:var(--p-banq-t);stroke-width:1}.bl{fill:none;stroke:var(--p-banq-t);stroke-width:1.5}
+.mur{fill:var(--p-mur)}.sol{fill:var(--p-sol)}.plinthe{fill:none;stroke:var(--p-mur);stroke-width:14;opacity:.035}
+.ch{fill:var(--p-chaise)}.cd{fill:var(--p-dossier)}.om{fill:#2a1020;stroke:#2a1020;opacity:.07}.o0{stroke-width:2}.o1{stroke-width:7;opacity:.05}.as{display:none;fill:var(--p-chaise)}.bd{fill:none}.bq{fill:var(--p-banq-t)}.bl{fill:#fff;opacity:.34}
 .t .c{fill:var(--p-libre);stroke:var(--p-libre-t);stroke-width:2}.t text{fill:var(--p-libre-x)}
 .t .no{font-size:24px;font-weight:600}.t .nm{font-weight:600}.t .pp{font-size:15px;font-weight:500}
 .reserve .c{fill:var(--p-res);stroke:var(--p-res-t)}.reserve text{fill:var(--p-res-x)}.attente .c{fill:var(--p-att);stroke:var(--p-att-t)}.attente text{fill:var(--p-att-x)}.arrive .c{fill:var(--p-arr);stroke:var(--p-arr-t)}.arrive text{fill:var(--p-arr-x)}
-.reserve .no,.attente .no,.arrive .no{font-size:18px}
+.reserve .bd,.attente .bd,.arrive .bd{stroke:#fff;stroke-width:1.5;opacity:.38}.reserve .no,.attente .no,.arrive .no{font-size:18px}
 .al circle{fill:var(--p-alerte);stroke:var(--p-sol);stroke-width:2}.al text{fill:#fff;font-size:18px;font-weight:700}
 .asm{fill:var(--p-sol);stroke:var(--p-trait);stroke-width:2;stroke-dasharray:8 5}
 .e .c{fill:var(--p-meuble);stroke:var(--p-trait);stroke-width:2}.e text{font-weight:600}.cloison .c,.pilier .c{fill:var(--p-mur);stroke:none}.fin{fill:none;stroke:var(--p-fin);stroke-width:2}
 .buffet .c,.bar .c,.dj .c{fill:var(--p-granit);stroke:var(--p-granit)}.bar text,.dj text{fill:var(--p-granit-x)}.bar .fin{stroke:var(--p-or)}.dj .fin{stroke:var(--p-inox)}
-.b1{fill:var(--p-inox)}.b2{fill:var(--p-libre)}.plat{fill:var(--p-libre);stroke:var(--p-fin);stroke-width:1.5}
-.banquette .c{fill:var(--p-banq);stroke:var(--p-banq-t)}.banquette .fin{stroke:var(--p-banq-t)}
-.jardiniere .c{fill:var(--p-haie);stroke:var(--p-vert);stroke-width:1}.j1{fill:var(--p-libre)}.j2{fill:var(--p-vert)}.jeux .c{fill:var(--p-or)}
-.ch.bois{fill:var(--p-boisf);stroke:var(--p-trait)}.ch.bois .cd{fill:var(--p-trait)}.ch.tab{fill:var(--p-dossier);stroke:var(--p-chaise-t)}
-.m-granit .c{fill:var(--p-granit);stroke:var(--p-granit)}.m-marbre .c{fill:var(--p-libre);stroke:var(--p-libre-t)}.m-bois .c{fill:var(--p-bois);stroke:var(--p-trait)}.m-or .c{fill:var(--p-or);stroke:var(--p-or-t)}.m-bordeaux .c{fill:var(--p-banq);stroke:var(--p-banq-t)}.m-noir .c{fill:var(--p-chaise);stroke:var(--p-chaise-t)}.m-orange .c{fill:var(--p-orange);stroke:var(--p-trait)}.m-creme .c{fill:var(--p-meuble);stroke:var(--p-trait)}.m-verre .c{fill:var(--p-verre);stroke:var(--p-trait)}.m-mur .c{fill:var(--p-mur);stroke:none}
-.q-noir .bq{fill:var(--p-chaise);stroke:var(--p-chaise-t)}.q-orange .bq{fill:var(--p-orange);stroke:var(--p-trait)}.q-creme .bq{fill:var(--p-meuble);stroke:var(--p-trait)}.q-noir .bl{stroke:var(--p-chaise-t)}.q-orange .bl,.q-creme .bl{stroke:var(--p-trait)}
-.banquette text,.m-noir text{fill:var(--p-granit-x)}.m-marbre text,.m-creme text,.m-bois text,.m-or text,.m-orange text{fill:var(--p-texte)}.m-noir .fin{stroke:var(--p-chaise-t)}.m-orange .fin,.m-creme .fin,.m-marbre .fin{stroke:var(--p-trait)}.m-or .fin{stroke:var(--p-or-t)}
-.fenetre .c{fill:var(--p-verre);stroke:var(--p-trait);stroke-width:2}.fenetre .fin{stroke:var(--p-trait);stroke-width:1.5}.ecran .c{fill:var(--p-granit);stroke:var(--p-inox);stroke-width:2}.pot{fill:var(--p-bois);stroke:var(--p-trait);stroke-width:1.5}.j3{fill:var(--p-vert);stroke:var(--p-libre);stroke-width:1;stroke-opacity:.45}.texte text{font-weight:700;letter-spacing:.03em;opacity:.85}
-.zone .c{fill:none;stroke-dasharray:10 7;stroke:var(--p-fin)}.baie{fill:var(--p-sol)}.vant{fill:none;stroke:var(--p-trait);stroke-width:4}.arc{fill:none;stroke:var(--p-fin);stroke-width:2;stroke-dasharray:6 4}.zone-clic{fill:transparent}
+.b1{fill:var(--p-inox)}.b2{fill:var(--p-libre)}.plat{fill:var(--p-libre)}.k0{fill:var(--p-banq-t)}.k1{fill:var(--p-vert)}.k2{fill:var(--p-orange)}.k3{fill:var(--p-or)}.vin{fill:#000;opacity:.35}
+.banquette .c{fill:var(--p-banq-t);stroke:none}.banquette .fin{stroke:#fff;stroke-opacity:.5}
+.jardiniere .c{fill:var(--p-haie);stroke:none}.j2{fill:var(--p-vert)}.jeux .c{fill:var(--p-or)}
+.ch.bois{fill:var(--p-bois)}.ch.bois .cd{fill:var(--p-boisf)}
+.m-granit .c{fill:var(--p-granit);stroke:var(--p-granit)}.m-marbre .c{fill:var(--p-libre);stroke:var(--p-libre-t)}.m-bois .c{fill:var(--p-bois);stroke:var(--p-trait)}.m-or .c{fill:var(--p-or);stroke:var(--p-or-t)}.m-bordeaux .c{fill:var(--p-banq-t);stroke:none}.m-noir .c{fill:var(--p-granit);stroke:none}.m-orange .c{fill:var(--p-orange);stroke:var(--p-trait)}.m-creme .c{fill:var(--p-meuble);stroke:var(--p-trait)}.m-verre .c{fill:var(--p-verre);stroke:var(--p-trait)}.m-mur .c{fill:var(--p-mur);stroke:none}
+.q-noir .bq{fill:var(--p-granit)}.q-orange .bq{fill:var(--p-orange)}.q-creme .bq{fill:var(--p-inox)}.q-noir .bl{opacity:.2}
+.banquette text,.m-noir text{fill:var(--p-granit-x)}.m-marbre text,.m-creme text,.m-bois text,.m-or text,.m-orange text{fill:var(--p-texte)}.m-noir .fin{stroke:var(--p-chaise-t)}.m-orange .fin,.m-creme .fin,.m-marbre .fin{stroke:var(--p-trait)}.m-or .fin,.pilier.m-or .fin{stroke:var(--p-or-t)}.pilier .fin{stroke:#fff;stroke-opacity:.3}
+.fenetre .c{fill:var(--p-verre);stroke:var(--p-trait);stroke-width:2}.fenetre .fin{stroke:var(--p-trait);stroke-width:1.5}.ecran .c{fill:var(--p-granit);stroke:var(--p-inox);stroke-width:2}.pot{fill:var(--p-bois);stroke:var(--p-trait);stroke-width:1.5}.j3{fill:var(--p-feuille)}.texte text{font-weight:700;letter-spacing:.03em;opacity:.85}
+.zone .c{fill:none;stroke-dasharray:10 7;stroke:var(--p-fin)}.baie{fill:var(--p-sol)}.vant{fill:none;stroke:var(--p-mur);stroke-width:6;stroke-linecap:round}.arc{fill:var(--p-or);fill-opacity:.2}.zone-clic{fill:transparent}
 .ech path{fill:none;stroke:var(--p-trait);stroke-width:2.5}.ech text{font-size:22px}.ech .dr{text-anchor:end}
 </style>
 </head>

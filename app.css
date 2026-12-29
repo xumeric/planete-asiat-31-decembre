@@ -21,14 +21,15 @@
   --r:11px;--ombre:0 4px 14px light-dark(#43203024,#0008),0 0 0 1px var(--line);--ombre-m:0 14px 40px light-dark(#43203038,#000b),0 0 0 1px var(--line);
   /* plan de salle */
   --p-fond:light-dark(#fdebe5,#131116);--p-sol:light-dark(#ffffff,#1f1c23);--p-mur:light-dark(#43303c,#75687a);--p-trait:light-dark(#a4949d,#837786);
-  --p-chaise:light-dark(#e9e3e6,#3d3843);--p-chaise-t:light-dark(#d3c9ce,#564f5d);--p-dossier:light-dark(#cdc2c8,#655d6c);--p-fin:light-dark(#d3c9ce,#655d6c);
+  --p-chaise:light-dark(#e9e3e6,#3d3843);--p-chaise-t:light-dark(#d3c9ce,#564f5d);--p-dossier:light-dark(#cfc4ca,#5e5666);--p-fin:light-dark(#d3c9ce,#655d6c);
   --p-meuble:light-dark(#f9ecdc,#3d2c2c);--p-texte:light-dark(#6d626b,#c6bcc7);--p-granit:light-dark(#43303c,#4b4152);--p-granit-x:light-dark(#fff,#f3ecf3);
-  --p-inox:light-dark(#e6dcdc,#5d4a50);--p-or:light-dark(#ffd368,#b78a2c);--p-or-t:light-dark(#d79f1e,#d2a545);--p-banq:light-dark(#efa99d,#8a3a30);--p-banq-t:light-dark(#dc8375,#aa5548);
-  --p-bois:light-dark(#e8bf93,#7a5636);--p-boisf:light-dark(#b98357,#6d4a30);--p-vert:light-dark(#4fae7c,#3f9a6b);--p-haie:light-dark(#bfe6cf,#1f5038);--p-orange:light-dark(#ffb26b,#a7602a);--p-verre:light-dark(#c4e6f5,#35586a);
+  --p-inox:light-dark(#e6dcdc,#5d4a50);--p-or:light-dark(#ffd368,#b78a2c);--p-or-t:light-dark(#d79f1e,#d2a545);--p-banq:light-dark(#f6b5a8,#8a3a30);--p-banq-t:light-dark(#ee8f7e,#a5493b);
+  --p-bois:light-dark(#e8bf93,#7a5636);--p-boisf:light-dark(#b98357,#6d4a30);--p-vert:light-dark(#58b684,#348a5e);--p-feuille:light-dark(#83cba2,#57b384);--p-haie:light-dark(#bfe6cf,#1f5038);--p-orange:light-dark(#ffb26b,#a7602a);--p-verre:light-dark(#c4e6f5,#35586a);
   --p-libre:light-dark(#ffffff,#2c2832);--p-libre-t:light-dark(#c3b7bd,#6f6676);--p-libre-x:light-dark(#33262f,#f0eaf0);
   --p-res:light-dark(#2f5fe8,#3d69ea);--p-res-t:light-dark(#2049c4,#6e92ff);--p-res-x:#ffffff;
   --p-att:light-dark(#ffc233,#ffc233);--p-att-t:light-dark(#dd9b06,#ffd876);--p-att-x:#402700;
   --p-arr:light-dark(#0b8453,#0f8656);--p-arr-t:light-dark(#066840,#3cc48c);--p-arr-x:#ffffff;
+  --p-salle:light-dark(#fff8f5,#18161b);--ombre-p:0 2px 14px light-dark(#4320301f,#0005);
   --p-alerte:light-dark(#d6301c,#ff5a43);--p-sel:light-dark(#1f1720,#ffffff);
 }
 :root[data-theme=light],:root.claire{color-scheme:light}
@@ -175,7 +176,8 @@ tbody tr:hover{background:var(--sub)}
 .ok{color:var(--vert)}.att{color:var(--av-x)}
 .tb{width:94px;padding-right:16px;padding-left:8px}
 .tb input{min-height:32px;padding:4px;border-radius:8px;background:none;text-align:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.tb input::placeholder{font-weight:400}
+.tb input::placeholder{font-weight:500}
+.e-ap .tb input:not(:focus){background:var(--sub)}
 tr:hover .tb input{background:var(--plein)}
 .e-res .tb input:not(:focus){background:var(--t-res);color:var(--t-res-x)}
 .e-att .tb input:not(:focus):not(:placeholder-shown){background:var(--t-att);color:var(--t-att-x)}
@@ -215,22 +217,17 @@ tr:hover .tb input{background:var(--plein)}
 #plan{flex:1;width:100%;min-height:0;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #g1 path{stroke:light-dark(#43303c12,#ffffff10);stroke-width:1.5}
 .grille{pointer-events:none}
-/* En service, le décor s'efface : pas de détail, seules les tables comptent */
-.m-service #monde .om,.m-service #monde .cd,.m-service #monde .bl,.m-service #monde .plat,.m-service #monde .b1,.m-service #monde .b2,.m-service #monde .j1,.m-service #monde .j2,.m-service #monde .e .fin,.m-service #monde .ech{display:none}
-.m-service #monde .ch,.m-service #monde .ch.bois,.m-service #monde .ch.tab{fill:var(--p-chaise);stroke:none}
-.m-service #monde .bq,.m-service #monde .banquette .c{fill:light-dark(#fbcdc3,#6e2f28);stroke:none}
-/* Les chaises prennent la couleur de leur table : on voit d'un coup d'œil où sont les groupes */
-.m-service #monde .reserve .ch,.m-service #monde .reserve .bq{fill:light-dark(#b5c8ff,#2c4080)}
-.m-service #monde .attente .ch,.m-service #monde .attente .bq{fill:light-dark(#ffe29a,#7a5a12)}
-.m-service #monde .arrive .ch,.m-service #monde .arrive .bq{fill:light-dark(#9fdfc0,#175a3e)}
-.m-service #monde .buffet .c{fill:light-dark(#ffe3a3,#5c430f);stroke:none}
-.m-service #monde .bar .c,.m-service #monde .dj .c{fill:var(--p-granit);stroke:none}
-.m-service #monde .pilier .c,.m-service #monde .cloison .c{fill:var(--p-mur);stroke:none}
-.m-service #monde .jardiniere .c{fill:light-dark(#a5dcbb,#28674a);stroke:none}
-.m-service #monde .e text{fill:var(--p-texte);font-weight:600}
-.m-service #monde .buffet text{fill:light-dark(#7a5200,#ffd98a)}
-.m-service #monde .bar text,.m-service #monde .dj text{fill:var(--p-granit-x)}
-.m-service #monde .e .vant{stroke-width:3}
+/* En service : même mobilier, sans les cotes ; chaises et banquettes prennent la couleur de leur table */
+.m-service #monde .ech{display:none}
+.m-service #monde .reserve .ch{fill:light-dark(#c9d7ff,#2b3f80)}.m-service #monde .reserve .cd,.m-service #monde .reserve .bq{fill:light-dark(#8eaaf8,#4260b8)}
+.m-service #monde .attente .ch{fill:light-dark(#ffedbf,#6b5014)}.m-service #monde .attente .cd,.m-service #monde .attente .bq{fill:light-dark(#fbd06b,#a07a20)}
+.m-service #monde .arrive .ch{fill:light-dark(#bdebd3,#174f37)}.m-service #monde .arrive .cd,.m-service #monde .arrive .bq{fill:light-dark(#6cc79b,#22805a)}
+.m-service #monde .buffet.m-granit .c{fill:light-dark(#ffd77f,#7a5a16);stroke:none}
+.m-service #monde .buffet.m-granit .b1{fill:light-dark(#fff1cd,#4a370f)}
+.m-service #monde .buffet.m-granit .b2{fill:light-dark(#ffe3a3,#66490f)}
+.m-service #monde .buffet text{fill:light-dark(#6b4700,#ffe0a0)}
+.m-service #monde .libre .as{display:block}
+.pose #monde .as,.moyen #monde .as{display:none!important}
 .m-service #monde .libre .pp{display:none}
 .m-service #monde .libre .no{transform:translateY(9px)}
 .pose #monde .libre .pp{display:inline}
@@ -238,6 +235,7 @@ tr:hover .tb input{background:var(--plein)}
 .t{cursor:pointer}
 .t:focus{outline:none}
 .t:focus-visible .c{stroke:var(--p-sel);stroke-width:5}
+.t.sel .bd{opacity:0}
 .t.sel .c,.e.sel .c{stroke:var(--p-sel);stroke-width:5}
 .e.sel .vant{stroke:var(--p-sel)}
 .e.sel .zone-clic{stroke:var(--p-sel);stroke-width:3;stroke-dasharray:9 6}
@@ -489,6 +487,7 @@ body.f-ouverte.hors-plan main{padding-right:420px}
   #onglets button[aria-pressed=true]{color:var(--lien)}
   .m-plan #onglets{display:none}
   #zoom{right:12px;bottom:12px}
+  #monde .o1,#monde .plinthe{display:none}
   #zoom button{min-height:40px}#zoom .ic{width:42px}
   #outils{overflow-x:auto;scrollbar-width:none;padding:4px 12px;z-index:3;position:relative}
   #outils>*,#outils button{flex:none}
@@ -532,4 +531,18 @@ body.f-ouverte.hors-plan main{padding-right:420px}
   .c-note{min-width:260px}
   #cartes{gap:12px;padding:12px}
   .billet footer button{min-height:44px}
+}
+
+/* ---------- Ordinateur : les deux zones sont des panneaux détachés ---------- */
+@media(min-width:900px){
+  body{background:var(--p-fond)}
+  main{gap:14px;padding:14px}
+  #gauche,#props,#centre{border:0;border-radius:18px;box-shadow:var(--ombre-p)}
+  #centre{background:var(--p-salle)}
+  #bandeau,#outils{border-radius:18px 18px 0 0}
+  #plan{border-radius:0 0 18px 18px}
+  .defile{border-radius:0 0 18px 18px}
+  #fiche{inset:calc(var(--haut,60px) + 14px) auto 14px 14px;border:0;border-radius:18px;box-shadow:var(--ombre-p)}
+  .hors-plan main{padding:0}
+  #fiche .fin-d{border-radius:0 0 18px 18px}
 }
