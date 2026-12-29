@@ -401,6 +401,17 @@ body.f-ouverte.hors-plan main{padding-right:420px}
 #table-f tfoot .n button:hover{background:var(--act-h);color:var(--act-x);text-decoration:none}
 #table-f tfoot td:focus-within{background:var(--bg)}
 #table-f tfoot input,#table-f tfoot select{min-height:46px}
+/* Ligne choisie : toute la ligne en bleu, la case en cours en jaune */
+#table-f tbody tr:focus-within td,#table-f tfoot tr:focus-within td{background:light-dark(#dbe5ff,#2c3760)}
+#table-f tbody tr:focus-within .n button{color:var(--ink);font-weight:600}
+#table-f tbody tr.s-ok:focus-within .c-etat select{background:var(--bg)}
+#table-f tbody tr td:focus-within,#table-f tfoot tr td:focus-within{background:var(--or)}
+#table-f tr td:focus-within input,#table-f td.c-paie:focus-within select,#table-f tfoot td.c-etat:focus-within select,#table-f tbody tr td.n:focus-within button{color:#2b1900}
+#table-f input:focus,#table-f select:focus{outline-color:light-dark(#a86f00,#fff3d0);border-radius:0}
+#table-f .c-etat select:focus{border-radius:99px}
+#table-f tfoot td.c-etat select:focus{border-radius:0}
+#table-f input::selection{background:#e39a00;color:#2b1900}
+#table-f tfoot td:focus-within input::placeholder{color:#6b4700}
 #table-f .vide td{padding:44px 16px;text-align:center}
 #table-f .neuf td{background:var(--teinte)!important}
 
