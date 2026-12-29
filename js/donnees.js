@@ -136,7 +136,9 @@ const pl=(n,m,p)=>`${n} ${n>1?(p||m+'s'):m}`;
 /* Particularités d'une réservation, dans l'ordre d'affichage */
 const TAGS={anniv:'Anniversaire',allergie:'Allergie',bebe:'Chaise bébé',vege:'Végétarien',pmr:'Fauteuil roulant',habitue:'Habitué'};
 const etiquettes=r=>Object.keys(TAGS).filter(k=>Array.isArray(r.tags)&&r.tags.includes(k)).map(k=>TAGS[k]);
-const euros=n=>(+n||0).toLocaleString('fr-FR',{maximumFractionDigits:2})+' €';
+/* Moyen de paiement de la caution */
+const PAIES={especes:'Espèces',cheque:'Chèque',mixte:'Espèces et chèque',carte:'Carte bancaire'};
+const euros=n=>(+n||0).toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(+n||0)?0:2,maximumFractionDigits:2})+' €';
 const complet=r=>[r.nom,r.prenom].filter(Boolean).join(' ');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function salle(tmp){

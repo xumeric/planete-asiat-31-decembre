@@ -1,6 +1,6 @@
 /* Interface : plan interactif, réservations, propriétés */
 const $=i=>document.getElementById(i);
-let mode='service', outil='select', vue='plan', tableau=false, selR=null, sel=[], choix=null, recherche='', filtre='aplacer', tri='prio', tmp=null, reperes=[], ficheId=null, importe=null, aRafraichir=false;
+let mode='service', outil='select', vue='plan', selR=null, sel=[], choix=null, recherche='', filtre='aplacer', tri='prio', tmp=null, reperes=[], ficheId=null, importe=null, aRafraichir=false;
 let prochain='1', dernierNum=null;
 let cam={x:0,y:0,k:.4}, camPrete=false, espace=false;
 const compact=()=>innerWidth<900;
@@ -78,7 +78,7 @@ function peindreListe(S){
   $('filtres').innerHTML=FILTRES.map(([k,n,f,option])=>{const c=S.L.filter(f).length;return filtre===k||!option||c&&(k!=='attendus'||S.arrives.length)?`<button data-f="${k}" aria-pressed="${filtre===k}">${n} <b>${c}</b></button>`:''}).join('');
   const f=recherche?()=>true:FILTRES.find(x=>x[0]===filtre)[2],v={prio:r=>r.prio||9999,nom:r=>norm(r.nom),pers:r=>-r.pers,table:r=>r.tables.length?cleNum(nums(r.tables,S.parId)):'zz'}[tri];
   const l=S.L.filter(r=>f(r)&&correspond(r,S)).sort((a,b)=>{const x=v(a),y=v(b);return x<y?-1:x>y?1:a.prio-b.prio});
-  $('corps').innerHTML=l.map(r=>`<tr data-r="${esc(r.id)}" class="${selR===r.id?'on ':''}${r.statut==='annulee'?'ann':r.arrive?'e-arr':r.statut==='attente'?'e-att':r.tables.length?'e-res':'e-ap'}"><td class="pr">${r.prio||''}</td><td class="qui"><b>${esc(r.nom)}</b> <span>${esc(r.prenom)}</span><small class="mini">${r.telv?`<em title="Téléphone à vérifier">${esc(r.tel)}</em>`:esc(r.tel||'Sans téléphone')}${r.heure?' · '+esc(r.heure):''}${etiquettes(r).length?' · '+etiquettes(r).join(', '):''}${r.arrive?' · <i class="ok">Arrivé</i>':r.statut==='attente'?' · <i class="att">À confirmer</i>':''}</small></td><td class="large">${r.telv?`<em>${esc(r.tel)}</em>`:esc(r.tel||'')}</td><td class="pe">${r.pers}</td><td class="tb">${r.statut==='annulee'?'':`<input id="tb-${esc(r.id)}" value="${esc(nums(r.tables,S.parId))}" placeholder="–" aria-label="Table de ${esc(complet(r))}" autocomplete="off">`}</td><td class="large">${libelleStatut(r)}</td><td class="large">${esc([r.heure,...etiquettes(r),r.acompte?'acompte '+euros(r.acompte):'',r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')
+  $('corps').innerHTML=l.map(r=>`<tr data-r="${esc(r.id)}" class="${selR===r.id?'on ':''}${r.statut==='annulee'?'ann':r.arrive?'e-arr':r.statut==='attente'?'e-att':r.tables.length?'e-res':'e-ap'}"><td class="pr">${r.prio||''}</td><td class="qui"><b>${esc(r.nom)}</b> <span>${esc(r.prenom)}</span><small class="mini">${r.telv?`<em title="Téléphone à vérifier">${esc(r.tel)}</em>`:esc(r.tel||'Sans téléphone')}${r.heure?' · '+esc(r.heure):''}${etiquettes(r).length?' · '+etiquettes(r).join(', '):''}${r.arrive?' · <i class="ok">Arrivé</i>':r.statut==='attente'?' · <i class="att">À confirmer</i>':''}</small></td><td class="large">${r.telv?`<em>${esc(r.tel)}</em>`:esc(r.tel||'')}</td><td class="pe">${r.pers}</td><td class="tb">${r.statut==='annulee'?'':`<input id="tb-${esc(r.id)}" value="${esc(nums(r.tables,S.parId))}" placeholder="–" aria-label="Table de ${esc(complet(r))}" autocomplete="off">`}</td><td class="large">${libelleStatut(r)}</td><td class="large">${esc([r.heure,...etiquettes(r),r.acompte?'caution '+euros(r.acompte):'',r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')
     ||`<tr class="vide"><td colspan="7">${!pret()?'Chargement des réservations…':recherche?'Aucun résultat.':filtre==='aplacer'&&S.actives.length?'Tout le monde est placé.':'Rien à afficher ici.'}</td></tr>`;
 }
 
@@ -93,7 +93,7 @@ function propService(S){
     let o=`<div class="tete"><div class="qui-f"><span class="av ${st}" aria-hidden="true">${esc(((r.nom||'?')[0]+((r.prenom||'')[0]||'')).toUpperCase())}</span><div><p class="sur">Fiche client${r.prio?' · n° '+r.prio:''}</p><h2>${esc(complet(r))}</h2></div></div>${B('fermer','','nu','fermer')}</div>
     <p class="etqs"><span class="etat-r ${st}">${libelleStatut(r)}</span>${etiquettes(r).map(t=>`<span class="puce">${t}</span>`).join('')}</p>
     <div class="carte"><div><small>Table</small><b>${esc(nums(r.tables,S.parId))||'À placer'}</b>${r.tables.length?`<span>${pl(r.places,'place')}</span>`:''}</div><div><small>Personnes</small><b>${r.pers}</b>${r.enf?`<span>dont ${pl(r.enf,'enfant')}</span>`:''}</div><div><small>Heure</small><b>${esc(r.heure)||'–'}</b></div></div>
-    <dl><dt>Téléphone</dt><dd class="tel">${r.tel?`${esc(r.tel)}${r.telv?' <em>à vérifier</em>':''}`:'Non renseigné'}</dd><dt>Acompte</dt><dd>${r.acompte?`<b>${euros(r.acompte)}</b> versé`:'Aucun'}</dd>${r.note?`<dt>Remarque</dt><dd>${esc(r.note)}</dd>`:''}${r.cree?`<dt>Réservé le</dt><dd>${new Date(r.cree).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</dd>`:''}</dl>`;
+    <dl><dt>Téléphone</dt><dd class="tel">${r.tel?`${esc(r.tel)}${r.telv?' <em>à vérifier</em>':''}`:'Non renseigné'}</dd><dt>Caution</dt><dd>${r.acompte?`<b>${euros(r.acompte)}</b>${PAIES[r.paie]?', '+PAIES[r.paie].toLowerCase():''}`:'Aucune'}</dd>${r.note?`<dt>Remarque</dt><dd>${esc(r.note)}</dd>`:''}${r.cree?`<dt>Réservé le</dt><dd>${new Date(r.cree).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</dd>`:''}</dl>`;
     if(r.statut==='annulee')return o+`<div class="pile">${B('retablir','Rétablir la réservation','p')}${B('modifier','Modifier')}${B('effacer','Effacer définitivement','d')}</div>`;
     if(r.tables.length&&r.places<r.pers)o+=`<p class="avis">Il manque ${pl(r.pers-r.places,'place')} : ajoute des chaises ou une table voisine.</p>`;
     if(choix){
@@ -163,14 +163,15 @@ function rendre(force){
   if(!camPrete)ajuster();else dessiner(S);
   if(saisieDans('corps')&&!force)aRafraichir=true;else peindreListe(S);
   if(saisieDans('props')&&!force)aRafraichir=true;else $('props').innerHTML=!pret()?`<p class="mut">${sauvegarde==='absente'?'Ouvre cette page dans claude.ai avec ton compte pour voir les réservations.':'Chargement…'}</p>`:mode==='plan'?propPlan(S):propService(S);
+  peindreFeuille(S);
   const cle=[mode,selR,...sel].join();if(cle!==rendre.cle){rendre.cle=cle;$('props').scrollTop=0}
   const lp=()=>$('plan').getBoundingClientRect().width,av=lp(),ouv=$('fiche').open;
-  document.body.className=['m-'+mode,'v-'+vue,tableau?'tableau':'',(selR||sel.length||outil==='numero')&&!$('fiche').open?'choisi':'',choix?'pose':'',$('fiche').open?'f-ouverte':''].join(' ');
+  document.body.className=['m-'+mode,'v-'+vue,page!=='plan'?'hors-plan p-'+page:'',(selR||sel.length||outil==='numero')&&!$('fiche').open?'choisi':'',choix?'pose':'',$('fiche').open?'f-ouverte':''].join(' ');
   // La fiche de réservation prend de la place à droite : la salle reste entière à l'écran si elle l'était
   if(rendre.f!==ouv){rendre.f=ouv;const ap=lp(),w=S.O.find(o=>o.k==='salle').w;if(camPrete&&av>0&&ap>0&&Math.abs(av-ap)>1&&cam.x>=0&&cam.x+w*cam.k<=av+1)zoomer(cam.k*ap/av,0,0)}
-  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));document.querySelectorAll('[data-vue]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vue===vue));document.querySelectorAll('[data-outil]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.outil===outil));
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',mode==='service'&&b.dataset.page===page));document.querySelectorAll('[data-vue]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vue===vue));document.querySelectorAll('[data-outil]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.outil===outil));
   $('b-annuler').disabled=!passe.length;$('b-annuler').title=passe.length?'Annuler : '+passe.at(-1).libelle:'Annuler';$('b-retablir').disabled=!futur.length;
-  document.querySelectorAll('[data-besoin]').forEach(b=>b.disabled=sel.length<+b.dataset.besoin);$('b-tableau').setAttribute('aria-pressed',tableau);
+  document.querySelectorAll('[data-besoin]').forEach(b=>b.disabled=sel.length<+b.dataset.besoin);
   const e=evenement();$('ev-nom').textContent=e.nom;const[ja,jm,jj]=String(e.date||'').split('-').map(Number),jn=ja?Math.round((new Date(ja,jm-1,jj)-new Date(new Date().setHours(0,0,0,0)))/864e5):-1;$('jour').hidden=jn<0;$('jour').textContent=jn?'J-'+jn:'Ce soir';$('b-liste-n').textContent=S.aPlacer.length?` (${S.aPlacer.length})`:'';
   $('resume').innerHTML=pret()?`<span class="${S.aPlacer.length?'reste':'bon'}"><b>${S.aPlacer.length}</b> à placer </span><span><b>${S.couverts}</b> couverts </span><span><b>${S.placesLibres}</b> places libres</span>`:'';
   peindreEtat();
@@ -191,8 +192,9 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(aRafraichir&&!geste&
 /* ---------- Attribution ---------- */
 function choisirR(id,poser){
   const S=salle(),r=S.L.find(x=>x.id===id);if(!r)return;
+  if(page!=='plan'){if(!poser)return ouvrirCarte(id);page='plan'}
   if(mode==='plan')mode='service';selR=id;sel=[];choix=r.statut!=='annulee'&&(poser||!r.tables.length)?[]:null;
-  if(!tableau)vue='plan';document.activeElement?.blur?.();rendre(true);montrer(r.tables.length?r.tables:choix?conseils(r,S)[0]?.ids||[]:[]);
+  vue='plan';document.activeElement?.blur?.();rendre(true);montrer(r.tables.length?r.tables:choix?conseils(r,S)[0]?.ids||[]:[]);
 }
 /* Refuse toute double réservation ; prendre=true remet l'ancien groupe « à placer » */
 function attribuer(id,ids,prendre){
@@ -202,7 +204,7 @@ function attribuer(id,ids,prendre){
   const ops=[{t:'r',id,v:{tables:ids}},...autres.map(x=>({t:'r',id:x.id,v:{tables:x.tables.filter(i=>!ids.includes(i))}}))];
   const txt=ids.length?`${r.nom}, table ${nums(ids,S.parId)}`:`${r.nom} remis à placer`;
   selR=null;sel=[];choix=null;const ok=faire(ops,txt);
-  if(ok){const n=salle().aPlacer[0];surMessage(txt,ids.length&&n&&!tableau?[`Suivant : ${n.nom}`,()=>choisirR(n.id,true)]:['Annuler',annuler])}
+  if(ok){const n=salle().aPlacer[0];surMessage(txt,ids.length&&n&&page==='plan'?[`Suivant : ${n.nom}`,()=>choisirR(n.id,true)]:['Annuler',annuler])}
   rendre(true);return ok;
 }
 function toucher(id,ajout){
@@ -410,7 +412,8 @@ addEventListener('keyup',e=>{if(e.key===' ')espace=false});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'),d=b?.dataset||{};
   document.querySelectorAll('details.menu[open]').forEach(m=>{if(!m.contains(e.target)||b)m.open=false});
-  if(d.mode){if($('fiche').open)$('fiche').close();mode=d.mode;selR=null;choix=null;sel=[];outil='select';tableau=false;vue='plan';rendre(true)}
+  if(d.mode){if($('fiche').open)$('fiche').close();mode=d.mode;page='plan';selR=null;choix=null;sel=[];outil='select';vue='plan';rendre(true)}
+  if(d.page)allerA(d.page);
   if(d.vue){vue=d.vue;rendre(true)}if(d.outil){outil=outil==='numero'&&d.outil==='numero'?'select':d.outil;if(outil==='numero'){sel=[];dernierNum=null}rendre(true)}
   if(d.modele){const[,w,h,s,f,x]=MODELES[+d.modele];ajouter({k:'table',w,h,s,f,...x})}
   if(d.piece){const p=CATALOGUE.flatMap(c=>c[1]).find(x=>x[0]===d.piece);if(p)ajouter({n:'',f:'rect',...p[2]})}
@@ -427,9 +430,9 @@ $('menu-tables').className=$('menu-elements').className='bib';
 $('menu-tables').innerHTML=`<div class="gr">${MODELES.map((m,i)=>`<button data-modele="${i}">${vignette({k:'table',w:m[1],h:m[2],s:m[3],f:m[4],...m[5]})}<span>${m[0]}</span></button>`).join('')}</div>`;
 $('menu-elements').innerHTML=CATALOGUE.map(([t,l])=>`<h4>${t}</h4><div class="gr">${l.map(([k,n,o])=>`<button data-piece="${k}">${vignette(o)}<span>${n}</span></button>`).join('')}</div>`).join('');
 $('b-annuler').onclick=annuler;$('b-retablir').onclick=retablir;$('b-dup').onclick=dupliquer;$('b-tour').onclick=()=>tourner(90);$('b-sup').onclick=supprimer;$('b-asm').onclick=()=>assembler('x');$('b-sep').onclick=separer;
-$('b-ajout').onclick=()=>fiche(null);$('b-tableau').onclick=()=>{tableau=!tableau;if(tableau){mode='service';filtre='tous'}rendre(true)};
+$('b-ajout').onclick=()=>fiche(null);
 $('x-pdf').onclick=exporterPdf;$('x-png').onclick=exporterImage;$('x-xls').onclick=exporterExcel;$('x-imp').onclick=()=>$('fichier').click();
-$('q').addEventListener('input',e=>{recherche=e.target.value.trim();rendre()});
+$('q').addEventListener('input',e=>{recherche=e.target.value.trim();$('q-f').value=e.target.value;rendre()});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=$('corps').querySelector('[data-r]');if(r&&recherche)choisirR(r.dataset.r)}});
 $('tri').addEventListener('change',e=>{tri=e.target.value;rendre()});
 $('filtres').addEventListener('click',e=>{const f=e.target.closest('button')?.dataset.f;if(f){filtre=f;rendre(true)}});
@@ -444,10 +447,10 @@ $('corps').addEventListener('change',e=>{
 });
 
 /* ---------- Fiche réservation ---------- */
-const CHAMPS=['nom','prenom','pers','enf','tables','tel','heure','acompte','prio','statut','note'];let ficheTags=new Set,ficheProp=null;
+const CHAMPS=['nom','prenom','pers','enf','tables','tel','heure','acompte','paie','prio','statut','note'];let ficheTags=new Set,ficheProp=null;
 function fiche(id,ids,val){
   const S=salle(),r=id&&S.L.find(x=>x.id===id);ficheId=r?.id||null;
-  const v=val||{nom:r?.nom,prenom:r?.prenom,pers:r?.pers,tel:r?.tel,heure:r?.heure,enf:r?.enf||'',acompte:r?.acompte||'',tags:r?.tags,prio:r?.prio||Math.max(0,...S.L.map(x=>x.prio))+1,statut:r?.statut||'ok',note:r?.note,tables:nums(ids||r?.tables||[],S.parId),telv:r?.telv};
+  const v=val||{nom:r?.nom,prenom:r?.prenom,pers:r?.pers,tel:r?.tel,heure:r?.heure,enf:r?.enf||'',acompte:r?.acompte||'',paie:r?.paie||'',tags:r?.tags,prio:r?.prio||Math.max(0,...S.L.map(x=>x.prio))+1,statut:r?.statut||'ok',note:r?.note,tables:nums(ids||r?.tables||[],S.parId),telv:r?.telv};
   CHAMPS.forEach(k=>$('f-'+k).value=v[k]??'');$('f-telv').checked=!!v.telv;$('f-titre').textContent=r?'Modifier la réservation':'Nouvelle réservation';$('f-err').hidden=true;ficheTags=new Set(Array.isArray(v.tags)?v.tags:[]);$('f-encore').hidden=!!r;
   // Panneau à côté du plan (et non par-dessus) : on voit la salle et on touche les tables pour les choisir
   if(mode!=='service'){mode='service';outil='select'}selR=null;choix=null;if(compact())vue='plan';const d=$('fiche');d.classList.remove('pioche');d.style.setProperty('--haut',document.querySelector('header').offsetHeight+'px');if(!d.open)d.show();d.scrollTop=0;ficheAide();if(!compact())$('f-nom').focus();return true;
@@ -462,7 +465,7 @@ function ficheAide(){
   const c=pers>0?conseils({id:ficheId||'',pers},S):[],ici=norm(g('tables')).replace(/\s/g,''),{ids,non}=lireTables(g('tables'),S.T),cap=ids.reduce((a,i)=>a+S.parId.get(i).s,0),pris=[...new Set(ids.flatMap(i=>S.sur.get(i)))].filter(x=>x.id!==ficheId);
   const souci=non.length?`Table ${non.join(', ')} introuvable sur le plan.`:pris.length?`Déjà attribuée à ${complet(pris[0])}.`:ids.length&&pers&&cap<pers?`${pl(cap,'place')} : il en manque ${pers-cap}. Touche une table voisine pour l’ajouter.`:'';
   $('f-cap').className=souci?'avis':'mut';$('f-cap').textContent=souci||(ids.length?`${pl(cap,'place')}${pers?' pour '+pers:''}.`:'');$('f-cap').hidden=!$('f-cap').textContent;
-  $('f-choix').textContent=ids.length?`Table ${nums(ids,S.parId)} · ${souci||pl(cap,'place')+(pers?' pour '+pers:'')}`:'Touche une table sur le plan';$('f-res').textContent=$('f-choix').textContent;
+  $('f-choix').textContent=ids.length?`Table ${nums(ids,S.parId)} · ${souci||pl(cap,'place')+(pers?' pour '+pers:'')}`:'Touche une table sur le plan';$('f-res').textContent=page==='plan'||ids.length?$('f-choix').textContent:'Table à choisir maintenant ou plus tard';
   ficheProp=new Set(c.flatMap(x=>x.ids));sel=ids;rendre();
   $('f-props').innerHTML=!pers?'':c.length?`<span>Libres pour ${pers} :</span>`+c.map(x=>{const n=nums(x.ids,S.parId);return`<button type="button" data-prop="${esc(n)}" aria-pressed="${norm(n).replace(/\s/g,'')===ici}">${esc(n)} <small>${x.s} pl.</small></button>`}).join(''):'<span>Aucune table libre de cette taille. Laisse vide pour placer plus tard.</span>';
 }
@@ -472,13 +475,13 @@ function valider(encore){
   const enf=Math.max(0,Math.round(+g('enf')||0)),acompte=Math.max(0,Math.round((+g('acompte')||0)*100)/100);if(enf>+g('pers'))return err('Il y a plus d’enfants que de personnes.');
   if(non.length)return err(`Table ${non.join(', ')} introuvable sur le plan.`);
   const pris=ids.flatMap(i=>S.sur.get(i)).filter(x=>x.id!==id);if(pris.length&&g('statut')!=='annulee')return err(`Table déjà attribuée à ${pris[0].nom}. Choisis-en une autre ou laisse vide.`);
-  const o={nom:g('nom').toUpperCase(),prenom:g('prenom'),pers:Math.round(+g('pers')),enf,tel:g('tel'),telv:$('f-telv').checked,heure:g('heure'),acompte,tags:Object.keys(TAGS).filter(k=>ficheTags.has(k)),prio:Math.max(1,Math.round(+g('prio')||1)),statut:g('statut'),note:g('note'),tables:g('statut')==='annulee'?[]:ids};
+  const o={nom:g('nom').toUpperCase(),prenom:g('prenom'),pers:Math.round(+g('pers')),enf,tel:g('tel'),telv:$('f-telv').checked,heure:g('heure'),acompte,paie:g('paie'),tags:Object.keys(TAGS).filter(k=>ficheTags.has(k)),prio:Math.max(1,Math.round(+g('prio')||1)),statut:g('statut'),note:g('note'),tables:g('statut')==='annulee'?[]:ids};
   if(!ficheId)o.cree=Date.now();
   if(!faire([{t:'r',id,v:o}],ficheId?`${o.nom} modifié`:`${o.nom} ajouté`))return err('Pas enregistré. Réessaie dans un instant.');
-  $('fiche').close();surMessage(ficheId?`${o.nom} modifié.`:`${o.nom} ajouté, priorité ${o.prio}.`,['Annuler',annuler]);if(encore){rendre(true);fiche(null)}else choisirR(id);
+  $('fiche').close();surMessage(ficheId?`${o.nom} modifié.`:`${o.nom} ajouté, n° ${o.prio}.`,['Annuler',annuler]);if(encore){rendre(true);fiche(null)}else if(page!=='plan'){rendre(true);montrerLigne(id)}else choisirR(id);
 }
 $('form').addEventListener('submit',e=>{e.preventDefault();valider()});
-$('fiche').addEventListener('close',()=>{if($('fiche').open)return;ficheProp=null;sel=[];if(ficheId&&!selR&&R.has(ficheId))selR=ficheId;rendre(true)});
+$('fiche').addEventListener('close',()=>{if($('fiche').open)return;ficheProp=null;sel=[];if(page==='plan'&&ficheId&&!selR&&R.has(ficheId))selR=ficheId;rendre(true)});
 $('fiche').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();const d=$('fiche');d.classList.contains('pioche')?d.classList.remove('pioche'):d.close()}});
 $('form').addEventListener('input',e=>{if(['f-nom','f-prenom','f-tel','f-pers','f-tables'].includes(e.target.id))ficheAide()});
 $('form').addEventListener('click',e=>{
@@ -487,7 +490,7 @@ $('form').addEventListener('click',e=>{
   if(d.tag){ficheTags.has(d.tag)?ficheTags.delete(d.tag):ficheTags.add(d.tag);b.setAttribute('aria-pressed',ficheTags.has(d.tag))}
   if(d.prop){$('f-tables').value=b.getAttribute('aria-pressed')==='true'?'':d.prop;ficheAide()}
   if(d.voir){$('fiche').close();choisirR(d.voir)}
-  if(b.id==='f-pioche'){$('fiche').classList.add('pioche');vue='plan';tableau=false;rendre(true)}
+  if(b.id==='f-pioche'){$('fiche').classList.add('pioche');vue='plan';page='plan';rendre(true)}
   if(b.id==='f-retour')$('fiche').classList.remove('pioche');
   if(b.id==='f-encore')valider(true);
 });
@@ -514,10 +517,11 @@ $('i-ok').onclick=()=>{$('imp').close();if(faire(importe,'Import de la liste'))s
 addEventListener('claude:export',e=>{const S=salle();e.detail.setRows('#table-r',S.L.map(r=>({'Priorité':r.prio,Nom:r.nom,'Prénom':r.prenom||'',Personnes:r.pers,'N° de table':nums(r.tables,S.parId),'Téléphone':r.tel||'',Statut:libelleStatut(r),Remarque:r.note||''})))});
 
 /* ---------- Démarrage ---------- */
+brancherFeuille();
 const chaud=window.claude?.hot;let repris=null;
-chaud?.snapshot?.(()=>({mode,vue,tableau,cam:{...cam},recherche,f:$('fiche').open?{id:ficheId,val:{...Object.fromEntries(CHAMPS.map(k=>[k,$('f-'+k).value])),telv:$('f-telv').checked,tags:[...ficheTags]}}:null}));
+chaud?.snapshot?.(()=>({mode,vue,page,ligne:Object.fromEntries(COLS.map(([k])=>[k,$('n-'+k).value])),cam:{...cam},recherche,f:$('fiche').open?{id:ficheId,val:{...Object.fromEntries(CHAMPS.map(k=>[k,$('f-'+k).value])),telv:$('f-telv').checked,tags:[...ficheTags]}}:null}));
 function reprendreFiche(){if(repris&&pret()){const f=repris;repris=null;fiche(f.id,null,f.val)}}
-const reprendre=d=>{if(d){if(d.mode)mode=d.mode;if(d.vue)vue=d.vue;tableau=!!d.tableau;if(d.recherche)$('q').value=recherche=d.recherche;repris=d.f}rendre()};
+const reprendre=d=>{if(d){if(d.mode)mode=d.mode;if(d.vue)vue=d.vue;if(PAGES.includes(d.page))page=d.page;if(d.ligne)for(const k in d.ligne)if($('n-'+k))$('n-'+k).value=d.ligne[k];if(d.recherche)$('q').value=$('q-f').value=recherche=d.recherche;repris=d.f}rendre()};
 if(chaud?.ready)chaud.ready(reprendre);else reprendre(chaud?.data);
 window.claude?.use?.('downloads').then(x=>telech=x);
 demarrer();
