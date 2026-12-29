@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <title>Plan de salle 31 décembre</title>
-<meta name="claude:search" content="Logiciel de gestion de salle et de réservations pour un restaurant. Trois vues : plan de salle interactif, tableau façon Excel où chaque case se modifie directement, et cartes avec une carte par réservation. On ajoute des réservations, on attribue les tables, on suit cautions, heures et arrivées, on modifie le mobilier, on exporte en PDF, image ou Excel. Interface sobre et neutre, claire ou sombre. Autres noms : plan de table, liste de réservations, seating chart.">
+<meta name="claude:search" content="Logiciel de gestion de salle et de réservations pour un restaurant. Un plan de salle interactif et la liste des réservations, en tableau façon Excel ou en cartes. On ajoute des réservations, on attribue les tables, on suit cautions, heures et arrivées, on modifie le mobilier, on exporte en PDF, image ou Excel. Interface claire en deux zones, liste à gauche et plan à droite, apparence claire ou sombre. Autres noms : plan de table, liste de réservations, seating chart.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<script>try{const a=localStorage.getItem("apparence");if(a==="sombre"||a==="claire")document.documentElement.classList.add(a)}catch(e){}</script>
 <link rel="stylesheet" href="app.css">
 <style id="css-plan">
-.plan text{font-family:"Roboto Condensed","Arial Narrow",Arial,sans-serif;text-anchor:middle;pointer-events:none;fill:var(--p-texte)}
+.plan text{font-family:Inter,"Segoe UI",Arial,sans-serif;text-anchor:middle;pointer-events:none;fill:var(--p-texte)}
 .mur{fill:var(--p-mur)}.sol{fill:var(--p-sol)}
 .ch{fill:var(--p-chaise);stroke:var(--p-chaise-t);stroke-width:1}.cd{fill:var(--p-dossier)}.om{fill:#000;opacity:.07}.bq{fill:var(--p-banq);stroke:var(--p-banq-t);stroke-width:1}.bl{fill:none;stroke:var(--p-banq-t);stroke-width:1.5}
 .t .c{fill:var(--p-libre);stroke:var(--p-libre-t);stroke-width:2}.t text{fill:var(--p-libre-x)}
 .t .no{font-size:24px;font-weight:600}.t .nm{font-weight:600}.t .pp{font-size:15px;font-weight:500}
-.reserve .c{fill:var(--p-res);stroke:var(--p-res)}.reserve text{fill:var(--p-res-x)}.attente .c{fill:var(--p-att);stroke:var(--p-att)}.attente text{fill:var(--p-att-x)}.arrive .c{fill:var(--p-arr);stroke:var(--p-arr)}.arrive text{fill:var(--p-arr-x)}
+.reserve .c{fill:var(--p-res);stroke:var(--p-res-t)}.reserve text{fill:var(--p-res-x)}.attente .c{fill:var(--p-att);stroke:var(--p-att-t)}.attente text{fill:var(--p-att-x)}.arrive .c{fill:var(--p-arr);stroke:var(--p-arr-t)}.arrive text{fill:var(--p-arr-x)}
 .reserve .no,.attente .no,.arrive .no{font-size:18px}
 .al circle{fill:var(--p-alerte);stroke:var(--p-sol);stroke-width:2}.al text{fill:#fff;font-size:18px;font-weight:700}
 .asm{fill:var(--p-sol);stroke:var(--p-trait);stroke-width:2;stroke-dasharray:8 5}
@@ -33,44 +34,43 @@
 </head>
 <body class="m-service v-plan">
 <header>
-  <div class="h-g"><strong class="marque"><svg viewBox="0 0 26 24" aria-hidden="true"><circle cx="13" cy="12" r="7.5" fill="#c8321f"/><path d="M5.6 15.6C2 17.4 1 19 2.2 19.6c2 1 8.6-1 14.6-4.6s9-7 7-8c-1-.5-2.8 0.1-5 1" fill="none" stroke="#d9a441" stroke-width="1.7" stroke-linecap="round"/></svg>Planète Asiat</strong>
+  <div class="h-g"><strong class="marque"><svg viewBox="0 0 26 24" aria-hidden="true"><circle cx="13" cy="12" r="7.5" fill="#c8321f"/><path d="M5.6 15.6C2 17.4 1 19 2.2 19.6c2 1 8.6-1 14.6-4.6s9-7 7-8c-1-.5-2.8 0.1-5 1" fill="none" stroke="#d9a441" stroke-width="1.7" stroke-linecap="round"/></svg><span>Planète Asiat</span></strong>
   <details class="menu ev"><summary><span id="ev-nom">Réveillon du 31 décembre 2026</span></summary><div id="menu-ev"></div></details><span id="jour" hidden></span></div>
-  <div class="seg" role="group" aria-label="Vue"><button data-page="plan" aria-pressed="true">Plan</button><button data-page="tableau" aria-pressed="false">Tableau</button><button data-page="cartes" aria-pressed="false">Cartes</button><button data-mode="plan" aria-pressed="false">Modifier<span class="long">&nbsp;le plan</span></button></div>
+  <div class="nav" role="group" aria-label="Vue"><button data-page="plan" aria-pressed="true">Plan de salle</button><button data-page="tableau" id="b-resa" aria-pressed="false">Réservations</button></div>
   <div class="h-d"><span id="etat" role="status">Chargement…</span>
   <div class="paire"><button id="b-annuler" class="ic" data-i="annuler" aria-label="Annuler" title="Annuler"></button><button id="b-retablir" class="ic" data-i="retablir" aria-label="Rétablir" title="Rétablir"></button></div>
-  <details class="menu droite"><summary class="btn" data-i="export">Exporter</summary><div><button id="x-pdf">PDF à imprimer<small>Plan A4 et liste</small></button><button id="x-png">Image du plan<small>PNG</small></button><button id="x-xls">Liste Excel<small>Réservations et tables</small></button><hr><button id="x-imp">Importer une liste<small>Excel ou CSV</small></button></div></details>
-  <claude-people></claude-people><claude-share></claude-share></div>
+  <claude-people></claude-people><claude-share></claude-share>
+  <details class="menu droite" id="m-plus"><summary class="btn ic" data-i="points" aria-label="Exporter et options" title="Exporter et options"></summary><div><h4>Exporter</h4><button id="x-pdf">PDF à imprimer<small>Plan et liste</small></button><button id="x-png">Image du plan<small>PNG</small></button><button id="x-xls">Liste Excel<small>Réservations</small></button><hr><button id="x-imp">Importer une liste<small>Excel ou CSV</small></button><button id="b-theme">Apparence sombre</button></div></details></div>
   <input type="file" id="fichier" accept=".xlsx,.csv" aria-label="Fichier à importer" hidden>
 </header>
 <p id="reseau" role="status" hidden></p>
 <main>
   <aside id="gauche" aria-label="Réservations">
-    <div class="haut"><label class="cherche" data-i="chercher"><input type="search" id="q" placeholder="Rechercher" aria-label="Chercher une réservation"></label><button id="b-ajout" class="p" data-i="plus">Ajouter</button></div>
-    <div id="filtres" class="filtres"></div>
-    <div class="sous"><label>Trier par <select id="tri"><option value="prio">ordre de réservation</option><option value="nom">nom</option><option value="pers">taille du groupe</option><option value="table">table</option></select></label></div>
-    <div class="defile"><table id="table-r"><thead><tr><th>N°</th><th>Groupe</th><th class="large">Téléphone</th><th>Pers.</th><th>Table</th><th class="large">Statut</th><th class="large">Remarque</th></tr></thead><tbody id="corps"></tbody></table></div>
-    <p id="resume" aria-live="polite"></p>
+    <div class="haut"><label class="cherche" data-i="chercher"><input type="search" id="q" placeholder="Rechercher un nom, une table…" aria-label="Chercher une réservation"></label><button id="b-ajout" class="p ic" data-i="plus" aria-label="Nouvelle réservation" title="Nouvelle réservation"></button></div>
+    <div class="tri"><div id="filtres" class="filtres"></div><details class="menu droite"><summary class="btn ic" data-i="filtre" aria-label="Filtrer et trier" title="Filtrer et trier"></summary><div><h4>Afficher</h4><div id="filtres-plus"></div><hr><label class="ligne">Trier par<select id="tri"><option value="prio">ordre de réservation</option><option value="nom">nom</option><option value="pers">taille du groupe</option><option value="table">table</option></select></label></div></details></div>
+    <div class="defile"><table id="table-r"><thead class="cache"><tr><th>Personnes</th><th>Groupe</th><th>Table</th></tr></thead><tbody id="corps"></tbody></table></div>
   </aside>
   <section id="centre" aria-label="Plan de la salle">
+    <div id="bandeau"><p id="resume" aria-live="polite"></p><details class="menu droite" id="alertes" hidden><summary class="btn"></summary><div id="al-l"></div></details><button data-mode="plan" data-i="crayon" class="btn">Modifier le plan</button></div>
     <div id="outils" role="toolbar" aria-label="Outils du plan">
       <div class="paire"><button data-outil="select" class="ic" data-i="select" aria-label="Sélectionner" title="Sélectionner et déplacer"></button><button data-outil="multi" class="ic" data-i="multi" aria-label="Zone" title="Sélectionner plusieurs objets"></button><button data-outil="main" class="ic" data-i="main" aria-label="Main" title="Se déplacer sur le plan"></button></div>
       <details class="menu"><summary class="btn" data-i="plus">Table</summary><div id="menu-tables"></div></details>
       <details class="menu"><summary class="btn" data-i="plus">Élément</summary><div id="menu-elements"></div></details>
       <button data-outil="numero" class="btn" data-i="numero" title="Renuméroter les tables en les touchant dans l’ordre">Numéroter</button>
       <div class="paire"><button id="b-dup" class="ic" data-i="copier" data-besoin="1" aria-label="Dupliquer" title="Dupliquer (Ctrl D)"></button><button id="b-tour" class="ic" data-i="tourner" data-besoin="1" aria-label="Pivoter" title="Pivoter de 90° (R)"></button><button id="b-asm" class="ic" data-i="assembler" data-besoin="2" aria-label="Assembler" title="Assembler les tables"></button><button id="b-sep" class="ic" data-i="separer" data-besoin="2" aria-label="Séparer" title="Séparer les tables"></button><button id="b-sup" class="ic" data-i="poubelle" data-besoin="1" aria-label="Supprimer" title="Supprimer"></button></div>
+      <button data-page="plan" class="p" id="b-fini">Terminer</button>
     </div>
-    <div id="legende"><span class="l1">Libre</span><span class="l2">Réservée</span><span class="l3">À confirmer</span><span class="l4">Arrivés</span></div>
     <svg id="plan" role="group" aria-label="Plan interactif"><defs><pattern id="g1" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none"/></pattern></defs><g id="monde"></g></svg>
     <div id="bulle" hidden></div>
     <div id="zoom"><button id="z-moins" aria-label="Réduire">−</button><button id="z-pc" title="Ajuster à la largeur">100 %</button><button id="z-plus" aria-label="Agrandir">+</button><button id="z-tout" class="ic" data-i="agrandir" aria-label="Voir toute la salle" title="Voir toute la salle"></button></div>
   </section>
   <section id="feuille" aria-label="Liste des réservations">
-    <div class="barre-f"><label class="cherche" data-i="chercher"><input type="search" id="q-f" placeholder="Nom, téléphone, table…" aria-label="Chercher une réservation"></label><button type="button" id="b-ajout-f" class="p" data-i="plus">Nouvelle réservation</button><div id="filtres-f" class="filtres"></div><p id="total-f" aria-live="polite"></p></div>
+    <div class="barre-f"><label class="cherche" data-i="chercher"><input type="search" id="q-f" placeholder="Nom, téléphone, table…" aria-label="Chercher une réservation"></label><button type="button" id="b-ajout-f" class="p" data-i="plus">Nouvelle réservation</button><div class="seg" role="group" aria-label="Présentation"><button data-page="tableau" data-i="tableau">Tableau</button><button data-page="cartes" data-i="cartes">Cartes</button></div><div id="filtres-f" class="filtres"></div><p id="total-f" aria-live="polite"></p></div>
     <div class="defile"><table id="table-f"><thead id="tete-f"></thead><tbody id="corps-f"></tbody><tfoot id="pied-f"></tfoot></table><div id="cartes"></div></div>
   </section>
   <aside id="props" aria-label="Propriétés"></aside>
 </main>
-<nav id="onglets"><button data-vue="plan">Plan</button><button data-vue="liste">Réservations<span id="b-liste-n"></span></button></nav>
+<nav id="onglets"><button data-vue="plan" data-i="plan">Plan</button><button data-vue="liste" data-i="liste"><span id="b-liste-n">À placer</span></button><button data-page="tableau" data-i="tableau">Réservations</button></nav>
 
 <dialog id="fiche" aria-labelledby="f-titre"><form id="form" method="dialog"><div class="tete"><div><h2 id="f-titre">Nouvelle réservation</h2><p id="f-res"></p></div><button type="button" class="nu" data-ferme data-i="fermer" aria-label="Fermer"></button></div>
   <p id="f-double" class="avis" hidden></p>
@@ -80,24 +80,19 @@
     <label>Téléphone<input id="f-tel" type="tel" inputmode="tel" autocomplete="off" maxlength="24"></label><label class="case fond"><input type="checkbox" id="f-telv"> Numéro à vérifier</label>
   </div>
   <h3>Réservation</h3>
-  <div class="g g3">
-    <div><label for="f-pers">Personnes</label><span class="pas"><button type="button" data-pas="-1" aria-label="Une personne de moins">−</button><input id="f-pers" type="number" inputmode="numeric" min="1" max="300" required><button type="button" data-pas="1" aria-label="Une personne de plus">+</button></span></div>
-    <label>Dont enfants<input id="f-enf" type="number" inputmode="numeric" min="0" max="300"></label>
-    <label>Heure d’arrivée<input id="f-heure" type="time"></label>
-    <label>Statut<select id="f-statut"><option value="ok">Réservée</option><option value="attente">À confirmer</option><option value="annulee">Annulée</option></select></label>
-    <label>Caution versée (€)<input id="f-acompte" type="number" inputmode="decimal" min="0" max="100000" step="any"></label>
-    <label>Payée en<select id="f-paie"><option value="">Non précisé</option><option value="especes">Espèces</option><option value="cheque">Chèque</option><option value="mixte">Espèces et chèque</option><option value="carte">Carte bancaire</option></select></label>
-    <label>Ordre de réservation<input id="f-prio" type="number" inputmode="numeric" min="1" max="9999"></label>
-  </div>
+  <div class="g"><div><label for="f-pers">Personnes</label><span class="pas"><button type="button" data-pas="-1" aria-label="Une personne de moins">−</button><input id="f-pers" type="number" inputmode="numeric" min="1" max="300" required><button type="button" data-pas="1" aria-label="Une personne de plus">+</button></span></div><label>Heure d’arrivée<input id="f-heure" type="time"></label><label>Dont enfants<input id="f-enf" type="number" inputmode="numeric" min="0" max="300"></label><label>Statut<select id="f-statut"><option value="ok">Réservée</option><option value="attente">À confirmer</option><option value="annulee">Annulée</option></select></label></div>
   <h3>Table</h3>
   <div class="g"><label class="w">Table(s)<input id="f-tables" placeholder="ex. 53 + 54, ou vide pour placer plus tard" autocomplete="off"></label></div>
   <p id="f-cap" class="mut" hidden></p>
   <div id="f-props" class="puces"></div>
   <p class="mut" id="f-astuce">Touche les tables sur le plan pour les choisir.</p><button type="button" id="f-pioche">Agrandir le plan pour choisir</button>
-  <h3>Particularités</h3>
+  <h3>À prévoir</h3>
   <div id="f-tags" class="puces"></div>
   <div class="g"><label class="w">Remarque<textarea id="f-note" rows="2" maxlength="300" placeholder="Précision sur l’allergie, âge des enfants, demande particulière…"></textarea></label></div>
-  <p id="f-err" class="avis" hidden></p><div id="f-barre"><span id="f-choix"></span><button type="button" id="f-retour">Terminer</button></div><div class="fin-d"><button type="button" data-ferme>Fermer</button><button type="button" id="f-encore">Enregistrer et en ajouter une autre</button><button class="p">Enregistrer</button></div></form></dialog>
+  <h3>Caution</h3>
+  <div class="g"><label>Montant versé (€)<input id="f-acompte" type="number" inputmode="decimal" min="0" max="100000" step="any"></label><label>Payée en<select id="f-paie"><option value="">Non précisé</option><option value="especes">Espèces</option><option value="cheque">Chèque</option><option value="mixte">Espèces et chèque</option><option value="carte">Carte bancaire</option></select></label></div>
+  <div class="g"><label>Ordre de réservation<input id="f-prio" type="number" inputmode="numeric" min="1" max="9999"></label></div>
+  <p id="f-err" class="avis" hidden></p><div id="f-barre"><span id="f-choix"></span><button type="button" id="f-retour">Terminer</button></div><div class="fin-d"><button type="button" id="f-encore">Enregistrer, puis une autre</button><button class="p">Enregistrer</button></div></form></dialog>
 <dialog id="carte-dlg" aria-label="Carte de réservation"><div id="carte-in"></div><div class="fin-d"><button type="button" id="c-av">Précédente</button><button type="button" id="c-ap">Suivante</button><button type="button" data-ferme>Fermer</button></div></dialog>
 <dialog id="ev-dlg" aria-labelledby="ev-titre"><form id="ev-form" method="dialog"><h2 id="ev-titre">Nouvel événement</h2><div class="g"><label class="w">Nom<input id="ev-f-nom" required maxlength="60" placeholder="ex. Nouvel an chinois 2027" autocomplete="off"></label><label class="w">Date<input id="ev-f-date" type="date" required></label></div><p id="ev-info" class="mut">Le plan actuel est repris. La liste des réservations part de zéro.</p><div class="fin-d"><button type="button" data-ferme>Fermer</button><button class="p">Enregistrer</button></div></form></dialog>
 <dialog id="imp" aria-labelledby="i-titre"><h2 id="i-titre">Importer la liste</h2><div id="i-txt"></div><div class="fin-d"><button data-ferme>Fermer</button><button class="p" id="i-ok">Importer</button></div></dialog>

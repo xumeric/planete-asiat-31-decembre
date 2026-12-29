@@ -117,7 +117,7 @@ function forme(o){
 /* i : {cls, l1, nom, bas, alerte, voisins, titre, image} */
 function dessinTable(t,i){
   const horiz=Math.abs(Math.cos(rad(t.r)))>.7,L=(t.f==='rond'?.84:1)*(horiz?t.w:t.h)-(t.f==='tete'?t.h*2:8),H=horiz?t.h:t.w,dx=t.f==='tete'?t.h*.95:0;
-  const n=i.nom||'',gros=i.gros&&n,max=gros?Math.min(H*.42,34):t.w>250?26:19,fs=n?Math.max(8,Math.min(max,L/(n.length*.56))):0,force=n&&(n.length*fs*(i.image?.68:.58)>L)?` textLength="${L.toFixed(0)}" lengthAdjust="spacingAndGlyphs"`:'';
+  const n=i.nom||'',gros=i.gros&&n,max=gros?Math.min(H*.42,34):t.w>250?26:19,fs=n?Math.max(8,Math.min(max,L/(n.length*.63))):0,force=n&&(n.length*fs*(i.image?.66:.65)>L)?` textLength="${L.toFixed(0)}" lengthAdjust="spacingAndGlyphs"`:'';
   const serre=H<66,y1=gros?-(25+fs*.72)/2+14:n?(serre?-10:-12):-1,yn=gros?y1+8+fs*.72:y1+fs*.55+8;
   return`<g class="t ${i.cls}${t.m?' q-'+esc(t.m):''}" data-o="${esc(t.id)}" transform="translate(${t.x} ${t.y}) rotate(${t.r||0})" tabindex="0" role="button" aria-label="${esc(i.titre)}">${chaises(t,i.voisins)}${ombre(t)}${forme(t)}<g transform="translate(${dx} 0) rotate(${-(t.r||0)})"><text class="no" y="${y1}">${esc(i.l1)}</text>${n?`<text class="nm" y="${yn.toFixed(1)}" font-size="${fs.toFixed(1)}"${force}>${esc(n)}</text>`:''}<text class="pp" y="${gros?yn+18:n?y1+fs*.55+(serre?21:24):17}">${esc(gros&&H<96?'':i.bas)}</text></g>${i.alerte?`<g class="al" transform="rotate(${-(t.r||0)}) translate(${(horiz?t.w:t.h)/2-6} ${-H/2+6})"><circle r="13"/><text y="6">!</text></g>`:''}</g>`;
 }

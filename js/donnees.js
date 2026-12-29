@@ -139,15 +139,17 @@ const etiquettes=r=>Object.keys(TAGS).filter(k=>Array.isArray(r.tags)&&r.tags.in
 /* Moyen de paiement de la caution */
 const PAIES={especes:'Espèces',cheque:'Chèque',mixte:'Espèces et chèque',carte:'Carte bancaire'};
 const euros=n=>(+n||0).toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(+n||0)?0:2,maximumFractionDigits:2})+' €';
-const complet=r=>[r.nom,r.prenom].filter(Boolean).join(' ');
+// Les noms sont enregistrés en capitales ; à l'écran on les lit mieux en « Vasseur » qu'en « VASSEUR »
+const titre=s=>String(s??'').toLocaleLowerCase('fr').replace(/(^|[\s'’-])(\p{L})/gu,(_,a,b)=>a+b.toLocaleUpperCase('fr'));
+const complet=r=>[titre(r.nom),r.prenom].filter(Boolean).join(' ');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function salle(tmp){
   const O=objets().map(o=>tmp?.has(o.id)?{...o,...tmp.get(o.id)}:o),T=O.filter(o=>o.k==='table'),parId=new Map(T.map(t=>[t.id,t])),sur=new Map(T.map(t=>[t.id,[]]));
   const L=reservations().sort((a,b)=>(a.prio||9999)-(b.prio||9999));
   for(const r of L){r.tables=r.statut==='annulee'?[]:r.tables.filter(i=>parId.has(i));r.places=r.tables.reduce((a,i)=>a+parId.get(i).s,0);r.tables.forEach(i=>sur.get(i).push(r))}
   const actives=L.filter(r=>r.statut!=='annulee'),alertes=[],enAlerte=new Set;
-  for(const t of T)if(sur.get(t.id).length>1){enAlerte.add(t.id);alertes.push({id:t.id,b:sur.get(t.id)[1].id,txt:`Table ${t.num} attribuée deux fois : ${sur.get(t.id).map(r=>r.nom).join(' et ')}`})}
-  for(const r of actives)if(r.tables.length&&r.places<r.pers){r.tables.forEach(i=>enAlerte.add(i));alertes.push({b:r.id,txt:`${r.nom}, table ${nums(r.tables,parId)} : ${r.places} places pour ${r.pers}, il manque ${pl(r.pers-r.places,'chaise')}`})}
+  for(const t of T)if(sur.get(t.id).length>1){enAlerte.add(t.id);alertes.push({id:t.id,b:sur.get(t.id)[1].id,txt:`Table ${t.num} attribuée deux fois : ${sur.get(t.id).map(r=>titre(r.nom)).join(' et ')}`})}
+  for(const r of actives)if(r.tables.length&&r.places<r.pers){r.tables.forEach(i=>enAlerte.add(i));alertes.push({b:r.id,txt:`${titre(r.nom)}, table ${nums(r.tables,parId)} : ${r.places} places pour ${r.pers}, il manque ${pl(r.pers-r.places,'chaise')}`})}
   const cap=T.reduce((a,t)=>a+t.s,0),libres=T.filter(t=>!sur.get(t.id).length),couverts=actives.reduce((a,r)=>a+r.pers,0),aPlacer=actives.filter(r=>!r.tables.length);
   const occ=T.filter(t=>sur.get(t.id).length).reduce((a,t)=>a+t.s,0);
   return{O,T,parId,sur,L,actives,alertes,enAlerte,cap,libres,couverts,aPlacer,occ,placesLibres:cap-occ,assis:actives.filter(r=>r.tables.length).reduce((a,r)=>a+r.pers,0),arrives:actives.filter(r=>r.arrive)};

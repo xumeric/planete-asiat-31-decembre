@@ -12,7 +12,7 @@ const optionsDe=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${k}"${k==
 
 /* Colonnes : clé, titre, valeur affichée, lecture de la saisie ({champs} ou {err}), attributs */
 const COLS=[
-  ['nom','Nom',r=>r.nom||'',t=>t?{nom:t.toUpperCase()}:{err:'Il faut un nom.'},'maxlength="40"'],
+  ['nom','Nom',r=>titre(r.nom),t=>t?{nom:t.toUpperCase()}:{err:'Il faut un nom.'},'maxlength="40"'],
   ['prenom','Prénom',r=>r.prenom||'',t=>({prenom:t}),'maxlength="40"'],
   ['pers','Pers.',r=>String(r.pers||''),t=>/^\d{1,3}$/.test(t)&&+t>=1&&+t<=300?{pers:+t}:{err:'Nombre de personnes entre 1 et 300.'},'inputmode="numeric" maxlength="3"'],
   ['tel','Téléphone',r=>r.tel||'',t=>({tel:/^\d{10}$/.test(t)?t.replace(/(..)(?=.)/g,'$1 '):t,telv:false}),'inputmode="tel" maxlength="24"'],
@@ -70,20 +70,20 @@ function saisir(id,k,txt){
   }
   const v=COL[k][3](t);if(v.err){surMessage(v.err);return false}
   if(k==='pers'&&r.enf>v.pers)v.enf=v.pers;
-  const ok=faire([{t:'r',id,v}],`${r.nom} modifié`);
-  if(ok&&k==='etat'&&t==='annulee')surMessage(`${r.nom} annulé, table libérée.`,['Annuler',annuler]);
+  const ok=faire([{t:'r',id,v}],`${titre(r.nom)} modifié`);
+  if(ok&&k==='etat'&&t==='annulee')surMessage(`${titre(r.nom)} annulé, table libérée.`,['Annuler',annuler]);
   return ok;
 }
 function ajouterLigne(){
   const d=i=>document.getElementById('n-'+i),S=salle(),v={},ko=(k,m)=>{surMessage(m);d(k).focus()};
   for(const[k,,,lire]of COLS){const t=d(k).value.trim();
-    if(k==='table'){const{ids,non}=lireTables(t,S.T);if(non.length)return ko(k,`Table ${non.join(', ')} introuvable sur le plan.`);const p=ids.flatMap(i=>S.sur.get(i));if(p.length)return ko(k,`Table déjà attribuée à ${p[0].nom}.`);v.tables=ids;continue}
+    if(k==='table'){const{ids,non}=lireTables(t,S.T);if(non.length)return ko(k,`Table ${non.join(', ')} introuvable sur le plan.`);const p=ids.flatMap(i=>S.sur.get(i));if(p.length)return ko(k,`Table déjà attribuée à ${titre(p[0].nom)}.`);v.tables=ids;continue}
     const x=lire(t);if(x.err)return ko(k,x.err);Object.assign(v,x)}
   if(v.statut==='annulee')v.tables=[];
   const id=nouvelId();v.prio=Math.max(0,...S.L.map(r=>r.prio))+1;v.cree=Date.now();
-  if(!faire([{t:'r',id,v}],`${v.nom} ajouté`))return;
+  if(!faire([{t:'r',id,v}],`${titre(v.nom)} ajouté`))return;
   viderLigne();if(filtreF!=='tous'){filtreF='tous'}recherche='';document.getElementById('q').value=document.getElementById('q-f').value='';
-  rendre();surMessage(`${v.nom} ajouté, n° ${v.prio}.`,['Annuler',annuler]);montrerLigne(id);d('nom').focus({preventScroll:true});
+  rendre();surMessage(`${titre(v.nom)} ajouté, n° ${v.prio}.`,['Annuler',annuler]);montrerLigne(id);d('nom').focus({preventScroll:true});
 }
 const viderLigne=()=>COLS.forEach(([k])=>document.getElementById('n-'+k).value=k==='etat'?'ok':'');
 function montrerLigne(id){const e=[...document.querySelectorAll('#corps-f [data-r],#cartes [data-r]')].find(x=>x.dataset.r===id);if(!e)return;e.scrollIntoView({block:'center'});e.classList.add('neuf');setTimeout(()=>e.classList.remove('neuf'),1800)}
@@ -92,11 +92,11 @@ function montrerLigne(id){const e=[...document.querySelectorAll('#corps-f [data-
 function billet(r,S,grand){
   const e=etatDe(r),b=(k,t,c='')=>`<button type="button" data-b="${k}" class="${c}">${t}</button>`,ann=e==='annulee';
   return`<article class="billet s-${e}" data-r="${esc(r.id)}">
-  <header><span>Réservation n° ${r.prio||'–'}</span><b>${ETATS_R[e]}</b></header>
-  <h3>${esc(r.nom)}${r.prenom?` <span>${esc(r.prenom)}</span>`:''}</h3>
+  <header><span>N° ${r.prio||'–'}</span><b>${ETATS_R[e]}</b></header>
+  <h3>${esc(titre(r.nom))}${r.prenom?` <span>${esc(r.prenom)}</span>`:''}</h3>
   <div class="cle"><div><small>Personnes</small><b>${r.pers}</b></div><div><small>Heure</small><b>${esc(heureFr(r.heure))||'–'}</b></div><div><small>Table</small><b class="${r.tables.length||ann?'':'vid'}">${esc(nums(r.tables,S.parId))||(ann?'–':'À placer')}</b></div></div>
-  <dl><dt>Téléphone</dt><dd>${r.tel?r.telv?`<em title="À vérifier">${esc(r.tel)}</em>`:esc(r.tel):'Aucun'}</dd><dt>Caution</dt><dd>${r.acompte?`${euros(r.acompte)}${PAIES[r.paie]?', '+PAIES[r.paie].toLowerCase():''}`:'Aucune'}</dd>${r.enf?`<dt>Enfants</dt><dd>${r.enf}</dd>`:''}${etiquettes(r).length?`<dt>À prévoir</dt><dd>${etiquettes(r).join(', ')}</dd>`:''}${r.note?`<dt>Remarque</dt><dd>${esc(r.note)}</dd>`:''}</dl>
-  <footer>${ann?b('retablir','Rétablir','p'):b('arrive',e==='arrive'?'Pas arrivé':'Arrivé',grand?'p':'')+b('placer',r.tables.length?'Changer de table':'Placer')}${b('modifier','Modifier')}${grand&&!ann&&r.telv?b('telok','Téléphone vérifié'):''}${grand&&!ann?b('annuler','Annuler la réservation','d'):''}</footer></article>`;
+  <dl><dt>Téléphone</dt><dd>${r.tel?r.telv?`<em title="À vérifier">${esc(r.tel)}</em>`:esc(r.tel):'Aucun'}</dd>${r.acompte?`<dt>Caution</dt><dd>${euros(r.acompte)}${PAIES[r.paie]?', '+PAIES[r.paie].toLowerCase():''}</dd>`:''}${r.enf?`<dt>Enfants</dt><dd>${r.enf}</dd>`:''}${etiquettes(r).length?`<dt>À prévoir</dt><dd>${etiquettes(r).join(', ')}</dd>`:''}${r.note?`<dt>Remarque</dt><dd>${esc(r.note)}</dd>`:''}</dl>
+  <footer>${ann?b('retablir','Rétablir','p'):b('arrive',e==='arrive'?'Pas arrivé':'Arrivé',grand?'p':'')+b('placer',r.tables.length?'Changer':'Placer')}${b('modifier','Modifier')}${grand&&!ann&&r.telv?b('telok','Téléphone vérifié'):''}${grand&&!ann?b('annuler','Annuler la réservation','d'):''}</footer></article>`;
 }
 function peindreCarte(S=salle()){
   const r=S.L.find(x=>x.id===carteId),d=document.getElementById('carte-dlg');if(!r)return d.close();
@@ -107,9 +107,9 @@ function peindreCarte(S=salle()){
 function ouvrirCarte(id){carteId=id;document.activeElement?.blur?.();peindreCarte();const d=document.getElementById('carte-dlg');if(carteId&&!d.open)d.showModal()}
 function actionCarte(id,a){
   const r=R.get(id),d=document.getElementById('carte-dlg');if(!r)return;
-  if(a==='arrive')return faire([{t:'r',id,v:{arrive:!r.arrive,...(r.arrive?{}:{statut:'ok'})}}],`${r.nom} ${r.arrive?'non arrivé':'arrivé'}`);
-  if(a==='telok')return faire([{t:'r',id,v:{telv:false}}],`Téléphone de ${r.nom} vérifié`);
-  if(a==='retablir')return faire([{t:'r',id,v:{statut:'ok'}}],`${r.nom} rétabli`);
+  if(a==='arrive')return faire([{t:'r',id,v:{arrive:!r.arrive,...(r.arrive?{}:{statut:'ok'})}}],`${titre(r.nom)} ${r.arrive?'non arrivé':'arrivé'}`);
+  if(a==='telok')return faire([{t:'r',id,v:{telv:false}}],`Téléphone de ${titre(r.nom)} vérifié`);
+  if(a==='retablir')return faire([{t:'r',id,v:{statut:'ok'}}],`${titre(r.nom)} rétabli`);
   if(a==='annuler'){d.close();return saisir(id,'etat','annulee')}
   d.close();if(a==='modifier')return fiche(id);if(a==='placer'){allerA('plan');choisirR(id,true)}
 }
