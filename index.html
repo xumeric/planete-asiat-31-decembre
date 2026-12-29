@@ -3,45 +3,43 @@
 <head>
 <meta charset="utf-8">
 <title>Plan de salle 31 décembre</title>
-<meta name="claude:search" content="Logiciel de gestion de salle et de réservations pour un restaurant. Trois vues : plan de salle interactif, tableau façon Excel où chaque case se modifie directement, et cartes avec une carte par réservation. On ajoute des réservations, on attribue les tables, on suit cautions, heures et arrivées, on modifie le mobilier, on exporte en PDF, image ou Excel. Autres noms : plan de table, liste de réservations, seating chart.">
+<meta name="claude:search" content="Logiciel de gestion de salle et de réservations pour un restaurant. Trois vues : plan de salle interactif, tableau façon Excel où chaque case se modifie directement, et cartes avec une carte par réservation. On ajoute des réservations, on attribue les tables, on suit cautions, heures et arrivées, on modifie le mobilier, on exporte en PDF, image ou Excel. Interface sobre et neutre, claire ou sombre. Autres noms : plan de table, liste de réservations, seating chart.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="app.css">
 <style id="css-plan">
-.plan text{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;text-anchor:middle;pointer-events:none;fill:var(--p-texte)}
+.plan text{font-family:"Roboto Condensed","Arial Narrow",Arial,sans-serif;text-anchor:middle;pointer-events:none;fill:var(--p-texte)}
 .mur{fill:var(--p-mur)}.sol{fill:var(--p-sol)}
-.ch{fill:var(--p-chaise);stroke:var(--p-chaise-t);stroke-width:1.5}.cd{fill:var(--p-dossier)}.om{fill:#000;opacity:.16}.bq{fill:var(--p-banq);stroke:var(--p-banq-t);stroke-width:2}.bl{fill:none;stroke:var(--p-banq-t);stroke-width:1.5}
-.t .c{fill:var(--p-libre);stroke:var(--p-libre-t);stroke-width:3}.t text{fill:var(--p-libre-x)}
-.t .no{font-size:24px;font-weight:700}.t .nm{font-weight:600}.t .pp{font-size:15px;font-weight:500}
+.ch{fill:var(--p-chaise);stroke:var(--p-chaise-t);stroke-width:1}.cd{fill:var(--p-dossier)}.om{fill:#000;opacity:.07}.bq{fill:var(--p-banq);stroke:var(--p-banq-t);stroke-width:1}.bl{fill:none;stroke:var(--p-banq-t);stroke-width:1.5}
+.t .c{fill:var(--p-libre);stroke:var(--p-libre-t);stroke-width:2}.t text{fill:var(--p-libre-x)}
+.t .no{font-size:24px;font-weight:600}.t .nm{font-weight:600}.t .pp{font-size:15px;font-weight:500}
 .reserve .c{fill:var(--p-res);stroke:var(--p-res)}.reserve text{fill:var(--p-res-x)}.attente .c{fill:var(--p-att);stroke:var(--p-att)}.attente text{fill:var(--p-att-x)}.arrive .c{fill:var(--p-arr);stroke:var(--p-arr)}.arrive text{fill:var(--p-arr-x)}
 .reserve .no,.attente .no,.arrive .no{font-size:18px}
 .al circle{fill:var(--p-alerte);stroke:var(--p-sol);stroke-width:2}.al text{fill:#fff;font-size:18px;font-weight:700}
 .asm{fill:var(--p-sol);stroke:var(--p-trait);stroke-width:2;stroke-dasharray:8 5}
-.e .c{fill:var(--p-meuble);stroke:var(--p-trait);stroke-width:3}.e text{font-weight:600}.cloison .c,.pilier .c{fill:var(--p-mur);stroke:none}.fin{fill:none;stroke:var(--p-fin);stroke-width:2}
+.e .c{fill:var(--p-meuble);stroke:var(--p-trait);stroke-width:2}.e text{font-weight:600}.cloison .c,.pilier .c{fill:var(--p-mur);stroke:none}.fin{fill:none;stroke:var(--p-fin);stroke-width:2}
 .buffet .c,.bar .c,.dj .c{fill:var(--p-granit);stroke:var(--p-granit)}.bar text,.dj text{fill:var(--p-granit-x)}.bar .fin{stroke:var(--p-or)}.dj .fin{stroke:var(--p-inox)}
 .b1{fill:var(--p-inox)}.b2{fill:var(--p-libre)}.plat{fill:var(--p-libre);stroke:var(--p-fin);stroke-width:1.5}
 .banquette .c{fill:var(--p-banq);stroke:var(--p-banq-t)}.banquette .fin{stroke:var(--p-banq-t)}
-.jardiniere .c{fill:var(--p-bois);stroke-width:2}.j1{fill:var(--p-libre)}.j2{fill:var(--p-vert)}.jeux .c{fill:var(--p-or)}
+.jardiniere .c{fill:var(--p-haie);stroke:var(--p-vert);stroke-width:1}.j1{fill:var(--p-libre)}.j2{fill:var(--p-vert)}.jeux .c{fill:var(--p-or)}
 .ch.bois{fill:var(--p-boisf);stroke:var(--p-trait)}.ch.bois .cd{fill:var(--p-trait)}.ch.tab{fill:var(--p-dossier);stroke:var(--p-chaise-t)}
 .m-granit .c{fill:var(--p-granit);stroke:var(--p-granit)}.m-marbre .c{fill:var(--p-libre);stroke:var(--p-libre-t)}.m-bois .c{fill:var(--p-bois);stroke:var(--p-trait)}.m-or .c{fill:var(--p-or);stroke:var(--p-or-t)}.m-bordeaux .c{fill:var(--p-banq);stroke:var(--p-banq-t)}.m-noir .c{fill:var(--p-chaise);stroke:var(--p-chaise-t)}.m-orange .c{fill:var(--p-orange);stroke:var(--p-trait)}.m-creme .c{fill:var(--p-meuble);stroke:var(--p-trait)}.m-verre .c{fill:var(--p-verre);stroke:var(--p-trait)}.m-mur .c{fill:var(--p-mur);stroke:none}
 .q-noir .bq{fill:var(--p-chaise);stroke:var(--p-chaise-t)}.q-orange .bq{fill:var(--p-orange);stroke:var(--p-trait)}.q-creme .bq{fill:var(--p-meuble);stroke:var(--p-trait)}.q-noir .bl{stroke:var(--p-chaise-t)}.q-orange .bl,.q-creme .bl{stroke:var(--p-trait)}
 .banquette text,.m-noir text{fill:var(--p-granit-x)}.m-marbre text,.m-creme text,.m-bois text,.m-or text,.m-orange text{fill:var(--p-texte)}.m-noir .fin{stroke:var(--p-chaise-t)}.m-orange .fin,.m-creme .fin,.m-marbre .fin{stroke:var(--p-trait)}.m-or .fin{stroke:var(--p-or-t)}
 .fenetre .c{fill:var(--p-verre);stroke:var(--p-trait);stroke-width:2}.fenetre .fin{stroke:var(--p-trait);stroke-width:1.5}.ecran .c{fill:var(--p-granit);stroke:var(--p-inox);stroke-width:2}.pot{fill:var(--p-bois);stroke:var(--p-trait);stroke-width:1.5}.j3{fill:var(--p-vert);stroke:var(--p-libre);stroke-width:1;stroke-opacity:.45}.texte text{font-weight:700;letter-spacing:.03em;opacity:.85}
-.zone .c{fill:none;stroke-dasharray:10 7;stroke:var(--p-fin)}.baie{fill:var(--p-sol)}.vant{fill:none;stroke:var(--p-trait);stroke-width:5}.arc{fill:none;stroke:var(--p-fin);stroke-width:2;stroke-dasharray:6 4}.zone-clic{fill:transparent}
+.zone .c{fill:none;stroke-dasharray:10 7;stroke:var(--p-fin)}.baie{fill:var(--p-sol)}.vant{fill:none;stroke:var(--p-trait);stroke-width:4}.arc{fill:none;stroke:var(--p-fin);stroke-width:2;stroke-dasharray:6 4}.zone-clic{fill:transparent}
 .ech path{fill:none;stroke:var(--p-trait);stroke-width:2.5}.ech text{font-size:22px}.ech .dr{text-anchor:end}
 </style>
-<style>#plan .libre .c{fill:url(#marbre)}</style>
 </head>
 <body class="m-service v-plan">
 <header>
-  <strong class="marque"><svg viewBox="0 0 26 24" aria-hidden="true"><circle cx="13" cy="12" r="7.5" fill="#c8321f"/><path d="M5.6 15.6C2 17.4 1 19 2.2 19.6c2 1 8.6-1 14.6-4.6s9-7 7-8c-1-.5-2.8 0.1-5 1" fill="none" stroke="#d9a441" stroke-width="1.7" stroke-linecap="round"/></svg>Planète Asiat</strong>
-  <details class="menu ev"><summary><span id="ev-nom">Réveillon du 31 décembre 2026</span></summary><div id="menu-ev"></div></details><span id="jour" hidden></span>
+  <div class="h-g"><strong class="marque"><svg viewBox="0 0 26 24" aria-hidden="true"><circle cx="13" cy="12" r="7.5" fill="#c8321f"/><path d="M5.6 15.6C2 17.4 1 19 2.2 19.6c2 1 8.6-1 14.6-4.6s9-7 7-8c-1-.5-2.8 0.1-5 1" fill="none" stroke="#d9a441" stroke-width="1.7" stroke-linecap="round"/></svg>Planète Asiat</strong>
+  <details class="menu ev"><summary><span id="ev-nom">Réveillon du 31 décembre 2026</span></summary><div id="menu-ev"></div></details><span id="jour" hidden></span></div>
   <div class="seg" role="group" aria-label="Vue"><button data-page="plan" aria-pressed="true">Plan</button><button data-page="tableau" aria-pressed="false">Tableau</button><button data-page="cartes" aria-pressed="false">Cartes</button><button data-mode="plan" aria-pressed="false">Modifier<span class="long">&nbsp;le plan</span></button></div>
-  <p id="resume" aria-live="polite"></p>
-  <span id="etat" role="status">Chargement…</span>
+  <div class="h-d"><span id="etat" role="status">Chargement…</span>
   <div class="paire"><button id="b-annuler" class="ic" data-i="annuler" aria-label="Annuler" title="Annuler"></button><button id="b-retablir" class="ic" data-i="retablir" aria-label="Rétablir" title="Rétablir"></button></div>
   <details class="menu droite"><summary class="btn" data-i="export">Exporter</summary><div><button id="x-pdf">PDF à imprimer<small>Plan A4 et liste</small></button><button id="x-png">Image du plan<small>PNG</small></button><button id="x-xls">Liste Excel<small>Réservations et tables</small></button><hr><button id="x-imp">Importer une liste<small>Excel ou CSV</small></button></div></details>
-  <claude-people></claude-people><claude-share></claude-share>
+  <claude-people></claude-people><claude-share></claude-share></div>
   <input type="file" id="fichier" accept=".xlsx,.csv" aria-label="Fichier à importer" hidden>
 </header>
 <p id="reseau" role="status" hidden></p>
@@ -51,6 +49,7 @@
     <div id="filtres" class="filtres"></div>
     <div class="sous"><label>Trier par <select id="tri"><option value="prio">ordre de réservation</option><option value="nom">nom</option><option value="pers">taille du groupe</option><option value="table">table</option></select></label></div>
     <div class="defile"><table id="table-r"><thead><tr><th>N°</th><th>Groupe</th><th class="large">Téléphone</th><th>Pers.</th><th>Table</th><th class="large">Statut</th><th class="large">Remarque</th></tr></thead><tbody id="corps"></tbody></table></div>
+    <p id="resume" aria-live="polite"></p>
   </aside>
   <section id="centre" aria-label="Plan de la salle">
     <div id="outils" role="toolbar" aria-label="Outils du plan">
@@ -61,7 +60,7 @@
       <div class="paire"><button id="b-dup" class="ic" data-i="copier" data-besoin="1" aria-label="Dupliquer" title="Dupliquer (Ctrl D)"></button><button id="b-tour" class="ic" data-i="tourner" data-besoin="1" aria-label="Pivoter" title="Pivoter de 90° (R)"></button><button id="b-asm" class="ic" data-i="assembler" data-besoin="2" aria-label="Assembler" title="Assembler les tables"></button><button id="b-sep" class="ic" data-i="separer" data-besoin="2" aria-label="Séparer" title="Séparer les tables"></button><button id="b-sup" class="ic" data-i="poubelle" data-besoin="1" aria-label="Supprimer" title="Supprimer"></button></div>
     </div>
     <div id="legende"><span class="l1">Libre</span><span class="l2">Réservée</span><span class="l3">À confirmer</span><span class="l4">Arrivés</span></div>
-    <svg id="plan" role="group" aria-label="Plan interactif"><defs><pattern id="g1" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none"/></pattern><pattern id="g2" width="140" height="140" patternUnits="userSpaceOnUse"><path d="M12 20l7 3M60 8l-5 6M110 30l8-2M30 70l4 7M85 60l-7 4M125 95l5 6M20 120l8-3M70 110l3-8M100 130l-6-5M48 40l2 6" fill="none"/></pattern><radialGradient id="vig" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-opacity="0"/><stop offset="1" stop-opacity=".2"/></radialGradient><pattern id="marbre" width="170" height="130" patternUnits="userSpaceOnUse"><rect class="m0" width="170" height="130"/><path class="m1" d="M-5 22C30 12 48 40 82 30S140 6 176 20M-5 88C22 76 60 104 96 92S150 70 176 84M40 -4C52 22 30 44 46 70S70 110 58 134"/></pattern></defs><g id="monde"></g></svg>
+    <svg id="plan" role="group" aria-label="Plan interactif"><defs><pattern id="g1" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none"/></pattern></defs><g id="monde"></g></svg>
     <div id="bulle" hidden></div>
     <div id="zoom"><button id="z-moins" aria-label="Réduire">−</button><button id="z-pc" title="Ajuster à la largeur">100 %</button><button id="z-plus" aria-label="Agrandir">+</button><button id="z-tout" class="ic" data-i="agrandir" aria-label="Voir toute la salle" title="Voir toute la salle"></button></div>
   </section>

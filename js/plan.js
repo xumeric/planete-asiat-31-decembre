@@ -112,13 +112,13 @@ function forme(o){
   if(o.f==='arc')return`<path class="c" d="${arcD(o.w/2,o.h/2,arcE(o),arcA(o))}"/>`;
   if(o.f==='rond')return`<ellipse class="c" rx="${o.w/2}" ry="${o.h/2}"/>`;
   if(o.f==='tete'){const R=o.h*1.07,d=Math.sqrt(R*R-o.h*o.h/4),c=x+R;return`<path class="c" d="M${c+d} ${y}H${-x}V${-y}H${c+d}A${R} ${R} 0 1 1 ${c+d} ${y}Z"/>`}
-  return`<rect class="c" x="${x}" y="${y}" width="${o.w}" height="${o.h}" rx="${o.k==='table'?4:0}"/>`;
+  return`<rect class="c" x="${x}" y="${y}" width="${o.w}" height="${o.h}" rx="${({table:9,buffet:12,bar:10,dj:10,banquette:8,jeux:8})[o.k]||0}"/>`;
 }
 /* i : {cls, l1, nom, bas, alerte, voisins, titre, image} */
 function dessinTable(t,i){
   const horiz=Math.abs(Math.cos(rad(t.r)))>.7,L=(t.f==='rond'?.84:1)*(horiz?t.w:t.h)-(t.f==='tete'?t.h*2:8),H=horiz?t.h:t.w,dx=t.f==='tete'?t.h*.95:0;
-  const n=i.nom||'',gros=i.gros&&n,max=gros?Math.min(H*.42,34):t.w>250?26:19,fs=n?Math.max(8,Math.min(max,L/(n.length*.47))):0,force=n&&(n.length*fs*(i.image?.55:.49)>L)?` textLength="${L.toFixed(0)}" lengthAdjust="spacingAndGlyphs"`:'';
-  const serre=H<66,y1=gros?-(23+fs*.72)/2+16:n?(serre?-10:-12):-1,yn=gros?y1+5+fs*.72:y1+fs*.55+8;
+  const n=i.nom||'',gros=i.gros&&n,max=gros?Math.min(H*.42,34):t.w>250?26:19,fs=n?Math.max(8,Math.min(max,L/(n.length*.56))):0,force=n&&(n.length*fs*(i.image?.68:.58)>L)?` textLength="${L.toFixed(0)}" lengthAdjust="spacingAndGlyphs"`:'';
+  const serre=H<66,y1=gros?-(25+fs*.72)/2+14:n?(serre?-10:-12):-1,yn=gros?y1+8+fs*.72:y1+fs*.55+8;
   return`<g class="t ${i.cls}${t.m?' q-'+esc(t.m):''}" data-o="${esc(t.id)}" transform="translate(${t.x} ${t.y}) rotate(${t.r||0})" tabindex="0" role="button" aria-label="${esc(i.titre)}">${chaises(t,i.voisins)}${ombre(t)}${forme(t)}<g transform="translate(${dx} 0) rotate(${-(t.r||0)})"><text class="no" y="${y1}">${esc(i.l1)}</text>${n?`<text class="nm" y="${yn.toFixed(1)}" font-size="${fs.toFixed(1)}"${force}>${esc(n)}</text>`:''}<text class="pp" y="${gros?yn+18:n?y1+fs*.55+(serre?21:24):17}">${esc(gros&&H<96?'':i.bas)}</text></g>${i.alerte?`<g class="al" transform="rotate(${-(t.r||0)}) translate(${(horiz?t.w:t.h)/2-6} ${-H/2+6})"><circle r="13"/><text y="6">!</text></g>`:''}</g>`;
 }
 // Garniture d'un buffet : bacs ou plats posés aux points donnés [x, y, angle]
@@ -148,5 +148,5 @@ function dessinElement(o,cls=''){
   const fa=Math.min(fs,o.k==='buffet'?fs:E*.6),ly=o.k==='texte'?fs*.35:haut,ya=o.k==='buffet'?-(b-E)+fa:-(b-E/2); // sur un arc : nom sur la bande, ou dans le creux pour un buffet
   return`<g class="e ${o.k} f-${o.f||'rect'}${m?' m-'+m:''} ${cls}" data-o="${esc(o.id)}" transform="translate(${o.x} ${o.y}) rotate(${o.r||0})">${c}${lab?arc&&A<359.5?`<text transform="translate(0 ${ya.toFixed(1)}) rotate(${-(o.r||0)})" y="${(fa*.34).toFixed(1)}" font-size="${fa.toFixed(1)}">${esc(lab)}</text>`:`<text transform="rotate(${-(o.r||0)})" y="${ly}" font-size="${typeof fs==='number'?fs.toFixed(1):fs}">${esc(lab)}</text>`:''}</g>`;
 }
-const dessinSalle=s=>`<rect class="mur" x="-16" y="-16" width="${s.w+32}" height="${s.h+32}"/><rect class="sol" width="${s.w}" height="${s.h}"/>`;
+const dessinSalle=s=>`<rect class="mur" x="-12" y="-12" width="${s.w+24}" height="${s.h+24}" rx="14"/><rect class="sol" width="${s.w}" height="${s.h}" rx="3"/>`;
 const dessinEchelle=s=>`<g class="ech" transform="translate(0 ${s.h+52})"><path d="M0 -7V0H500V-7M100 -5V0M200 -5V0M300 -5V0M400 -5V0"/><text x="0" y="26">0</text><text x="500" y="26">5 m</text><text x="${s.w}" y="8" class="dr">Cotes indicatives : ${(s.w/100).toFixed(1).replace('.',',')} × ${(s.h/100).toFixed(1).replace('.',',')} m</text></g>`;
