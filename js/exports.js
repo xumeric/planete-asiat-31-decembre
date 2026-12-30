@@ -26,7 +26,7 @@ async function exporterExcel(){
 }
 
 /* Plan au format A4, couleurs d'impression */
-const ENCRE={fond:'#ffffff',sol:'#ffffff',mur:'#43303c',trait:'#7a6a74',chaise:'#ece7ea','chaise-t':'#9b8f96',dossier:'#bfb3ba',granit:'#43303c','granit-x':'#ffffff',inox:'#e6e9eb',or:'#ffd368','or-t':'#b98612',banq:'#f3c3ba','banq-t':'#e58b7b',bois:'#e2cfba',boisf:'#cdb9a3',orange:'#ffb26b',verre:'#dcebf0',vert:'#4fae7c',feuille:'#83cba2',haie:'#d5efdf',fin:'#b9adb4',meuble:'#f1f3f4',texte:'#1f1720',libre:'#ffffff','libre-t':'#7a6a74','libre-x':'#1f1720',res:'#2f5fe8','res-t':'#2049c4','res-x':'#ffffff',att:'#ffc233','att-t':'#dd9b06','att-x':'#402700',arr:'#0b8453','arr-t':'#066840','arr-x':'#ffffff',alerte:'#d6301c',sel:'#1769ff'};
+const ENCRE={fond:'#ffffff',sol:'#ffffff',mur:'#43303c',trait:'#7a6a74',chaise:'#ece7ea','chaise-t':'#9b8f96',dossier:'#bfb3ba',granit:'#43303c','granit-x':'#ffffff',inox:'#e6e9eb',etal:'#e6e9eb',plat:'#ffffff',or:'#ffd368','or-t':'#b98612',banq:'#f3c3ba','banq-t':'#e58b7b',bois:'#e2cfba',boisf:'#cdb9a3',orange:'#ffb26b',verre:'#dcebf0',vert:'#4fae7c',feuille:'#83cba2',haie:'#d5efdf',fin:'#b9adb4',meuble:'#f1f3f4',texte:'#1f1720',libre:'#ffffff','libre-t':'#7a6a74','libre-x':'#1f1720',res:'#2f5fe8','res-t':'#2049c4','res-x':'#ffffff',att:'#ffc233','att-t':'#dd9b06','att-x':'#402700',arr:'#0b8453','arr-t':'#066840','arr-x':'#ffffff',alerte:'#d6301c',sel:'#1769ff'};
 const cssPlan=()=>document.getElementById('css-plan').textContent.replace(/var\(--p-([\w-]+)\)/g,(_,k)=>ENCRE[k]);
 async function planEnImage(L=2480){
   const S=salle(),s=S.O.find(o=>o.k==='salle'),A=L/2480,H=Math.round(3508*A),z=(2480-2*130)/s.w,k=Math.min(z,(3508-560)/(s.h+90)),dx=(2480-s.w*k)/2;
