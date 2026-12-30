@@ -31,7 +31,7 @@ const reservations=()=>[...R].map(([id,v])=>({...v,id,pers:+v.pers||0,prio:+v.pr
 
 /* Exécute des opérations, prépare leur inverse, enregistre tout seul */
 function faire(ops,libelle,sansHistorique){
-  if(!base||!pret()){surMessage('Les données ne sont pas encore chargées.');return false}
+  if(!base||!pret()){surMessage(sauvegarde==='absente'?'Ici c’est un aperçu : rien ne s’enregistre. Ouvre la page dans claude.ai pour modifier.':'Les données ne sont pas encore chargées.');return false}
   if(lecture){surMessage('Accès en lecture seule : demande à être invité comme éditeur.');return false}
   const O=new Map(objets().map(o=>[o.id,o])),inv=[];
   ops=ops.map(o=>({...o,ev:o.ev||ev}));
@@ -115,7 +115,9 @@ function ouvrir(id){
 }
 async function demarrer(){
   base=await window.claude?.use?.('db')??null;
-  if(!base){etat('absente');return surChange()}
+  if(!base){ // hors de claude.ai (page GitHub) : on montre la dernière copie du plan, sans les réservations
+    try{srv.P=await(await fetch('js/apercu.json')).json()}catch(e){}
+    recalculer();etat('absente');return surChange()}
   let id=DEFAUT.id;try{id=localStorage.getItem('evenement')||id}catch(e){}
   ouvrir(id);
   setTimeout(()=>{if(!pret()&&sauvegarde==='chargement')surMessage('Les données tardent à arriver. Vérifie la connexion, la page réessaie toute seule.')},10000);
