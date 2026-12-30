@@ -31,7 +31,7 @@ const reservations=()=>[...R].map(([id,v])=>({...v,id,pers:+v.pers||0,prio:+v.pr
 
 /* Exécute des opérations, prépare leur inverse, enregistre tout seul */
 function faire(ops,libelle,sansHistorique){
-  if(!base||!pret()){surMessage('Les données ne sont pas encore chargées.');return false}
+  if(!base||!pret()){surMessage(sauvegarde==='absente'?'Ici c’est un aperçu : rien ne s’enregistre. Ouvre la page dans claude.ai pour modifier.':'Les données ne sont pas encore chargées.');return false}
   if(lecture){surMessage('Accès en lecture seule : demande à être invité comme éditeur.');return false}
   const O=new Map(objets().map(o=>[o.id,o])),inv=[];
   ops=ops.map(o=>({...o,ev:o.ev||ev}));
@@ -115,7 +115,9 @@ function ouvrir(id){
 }
 async function demarrer(){
   base=await window.claude?.use?.('db')??null;
-  if(!base){etat('absente');return surChange()}
+  if(!base){ // hors de claude.ai (page GitHub) : on montre la dernière copie du plan, sans les réservations
+    try{srv.P=await(await fetch('js/apercu.json')).json()}catch(e){}
+    recalculer();etat('absente');return surChange()}
   let id=DEFAUT.id;try{id=localStorage.getItem('evenement')||id}catch(e){}
   ouvrir(id);
   setTimeout(()=>{if(!pret()&&sauvegarde==='chargement')surMessage('Les données tardent à arriver. Vérifie la connexion, la page réessaie toute seule.')},10000);
@@ -143,16 +145,36 @@ const euros=n=>(+n||0).toLocaleString('fr-FR',{minimumFractionDigits:Number.isIn
 const titre=s=>String(s??'').toLocaleLowerCase('fr').replace(/(^|[\s'’-])(\p{L})/gu,(_,a,b)=>a+b.toLocaleUpperCase('fr'));
 const complet=r=>[titre(r.nom),r.prenom].filter(Boolean).join(' ');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const lies=(a,b)=>a.id===b.id||!!a.avec&&a.avec===b.avec;
+const nomsDe=r=>[r,...(r.amis||[])].map(x=>titre(x.nom)).join(' et ');
+/* Partage des tables entre réservations mises ensemble : une chacune si possible, le reste à qui manque de places.
+   S'il y a moins de tables que de groupes, la première les porte toutes et les noms s'affichent ensemble. */
+function repartir(membres,ids,S){
+  const m=new Map(membres.map(r=>[r.id,[]]));if(ids.length<membres.length){m.set(membres[0].id,[...ids]);return m}
+  const s=i=>S.parId.get(i).s,manque=r=>r.pers-m.get(r.id).reduce((a,i)=>a+s(i),0),reste=[...ids].sort((a,b)=>s(b)-s(a));
+  [...membres].sort((a,b)=>b.pers-a.pers).forEach(r=>m.get(r.id).push(reste.shift()));
+  for(const i of reste)m.get([...membres].sort((a,b)=>manque(b)-manque(a))[0].id).push(i);
+  return m;
+}
+const opsTables=(membres,ids,S)=>[...repartir(membres,ids,S)].map(([id,tables])=>({t:'r',id,v:{tables}}));
+/* Met des réservations dans le même groupe ; renvoie [identifiant du groupe, opérations] */
+function opsLier(L){const l=[...new Set(L.flatMap(r=>[r,...r.amis]))],g=l.find(r=>r.avec&&r.amis.length)?.avec||nouvelId();return[g,l.filter(r=>r.avec!==g).map(r=>({t:'r',id:r.id,v:{avec:g}}))]}
+/* Une réservation s'en va : ses tables restent à ceux avec qui elle était */
+const opsDepart=r=>r.amis.length&&r.propres.length?[{t:'r',id:r.amis[0].id,v:{tables:[...r.amis[0].propres,...r.propres]}}]:[];
 function salle(tmp){
   const O=objets().map(o=>tmp?.has(o.id)?{...o,...tmp.get(o.id)}:o),T=O.filter(o=>o.k==='table'),parId=new Map(T.map(t=>[t.id,t])),sur=new Map(T.map(t=>[t.id,[]]));
   const L=reservations().sort((a,b)=>(a.prio||9999)-(b.prio||9999));
-  for(const r of L){r.tables=r.statut==='annulee'?[]:r.tables.filter(i=>parId.has(i));r.places=r.tables.reduce((a,i)=>a+parId.get(i).s,0);r.tables.forEach(i=>sur.get(i).push(r))}
+  /* Réservations mises ensemble (même « avec ») : chacune garde son nom et ses tables à elle (propres) ; le groupe profite de toutes (tables) */
+  const parG=new Map;for(const r of L){r.propres=r.tables=r.statut==='annulee'?[]:r.tables.filter(i=>parId.has(i));if(r.avec&&r.statut!=='annulee')parG.set(r.avec,[...(parG.get(r.avec)||[]),r])}
+  for(const r of L){const G=r.statut!=='annulee'&&parG.get(r.avec)||[r];r.amis=G.filter(x=>x!==r);r.tables=[...new Set(G.flatMap(x=>x.propres))];r.besoin=G.reduce((a,x)=>a+x.pers,0);r.places=r.tables.reduce((a,i)=>a+parId.get(i).s,0);r.tables.forEach(i=>sur.get(i).push(r))}
+  // Nom écrit sur chaque table : celui de son groupe si chacun a la sienne, sinon tous les noms
+  const affiche=new Map(T.map(t=>{const l=sur.get(t.id),a=l.filter(r=>r.propres.includes(t.id));return[t.id,a.length&&l.every(r=>r.propres.length)?a:l]}));
   const actives=L.filter(r=>r.statut!=='annulee'),alertes=[],enAlerte=new Set;
-  for(const t of T)if(sur.get(t.id).length>1){enAlerte.add(t.id);alertes.push({id:t.id,b:sur.get(t.id)[1].id,txt:`Table ${t.num} attribuée deux fois : ${sur.get(t.id).map(r=>titre(r.nom)).join(' et ')}`})}
-  for(const r of actives)if(r.tables.length&&r.places<r.pers){r.tables.forEach(i=>enAlerte.add(i));alertes.push({b:r.id,txt:`${titre(r.nom)}, table ${nums(r.tables,parId)} : ${r.places} places pour ${r.pers}, il manque ${pl(r.pers-r.places,'chaise')}`})}
+  for(const t of T)if(sur.get(t.id).some(r=>!lies(r,sur.get(t.id)[0]))){enAlerte.add(t.id);alertes.push({id:t.id,b:sur.get(t.id).find(r=>!lies(r,sur.get(t.id)[0])).id,txt:`Table ${t.num} attribuée deux fois : ${sur.get(t.id).map(r=>titre(r.nom)).join(' et ')}`})}
+  for(const r of actives)if(r.tables.length&&r.places<r.besoin&&!r.amis.some(x=>L.indexOf(x)<L.indexOf(r))){r.tables.forEach(i=>enAlerte.add(i));alertes.push({b:r.id,txt:`${nomsDe(r)}, table ${nums(r.tables,parId)} : ${r.places} places pour ${r.besoin}, il manque ${pl(r.besoin-r.places,'chaise')}`})}
   const cap=T.reduce((a,t)=>a+t.s,0),libres=T.filter(t=>!sur.get(t.id).length),couverts=actives.reduce((a,r)=>a+r.pers,0),aPlacer=actives.filter(r=>!r.tables.length);
   const occ=T.filter(t=>sur.get(t.id).length).reduce((a,t)=>a+t.s,0);
-  return{O,T,parId,sur,L,actives,alertes,enAlerte,cap,libres,couverts,aPlacer,occ,placesLibres:cap-occ,assis:actives.filter(r=>r.tables.length).reduce((a,r)=>a+r.pers,0),arrives:actives.filter(r=>r.arrive)};
+  return{O,T,parId,sur,affiche,L,actives,alertes,enAlerte,cap,libres,couverts,aPlacer,occ,placesLibres:cap-occ,assis:actives.filter(r=>r.tables.length).reduce((a,r)=>a+r.pers,0),arrives:actives.filter(r=>r.arrive)};
 }
 const nums=(ids,parId)=>ids.map(i=>parId.get(i)).filter(Boolean).sort(parNum).map(t=>t.num).join(' + ');
 const statutDe=l=>!l.length?'libre':l.some(r=>r.statut==='attente')?'attente':l.every(r=>r.arrive)?'arrive':'reserve';
@@ -160,13 +182,13 @@ const ensemble=(id,T)=>{const t=T.find(x=>x.id===id);return t?.g?T.filter(x=>x.g
 
 /* Tables conseillées : la plus juste d'abord, sinon des tables voisines à réunir */
 function conseils(r,S){
-  const vus=new Set,U=[];
-  for(const t of S.T){const ids=ensemble(t.id,S.T);if(vus.has(t.id))continue;ids.forEach(i=>vus.add(i));if(ids.some(i=>S.sur.get(i).some(x=>x.id!==r.id)))continue;const l=ids.map(i=>S.parId.get(i));U.push({ids,s:l.reduce((a,x)=>a+x.s,0),c:cadre(l)})}
-  const seuls=U.filter(u=>u.s>=r.pers).sort((a,b)=>a.s-b.s).slice(0,3);
-  if(seuls.length&&seuls[0].s-r.pers<=4)return seuls;
+  const vus=new Set,U=[],pers=r.besoin||r.pers;
+  for(const t of S.T){const ids=ensemble(t.id,S.T);if(vus.has(t.id))continue;ids.forEach(i=>vus.add(i));if(ids.some(i=>S.sur.get(i).some(x=>!lies(x,r))))continue;const l=ids.map(i=>S.parId.get(i));U.push({ids,s:l.reduce((a,x)=>a+x.s,0),c:cadre(l)})}
+  const seuls=U.filter(u=>u.s>=pers).sort((a,b)=>a.s-b.s).slice(0,3);
+  if(seuls.length&&seuls[0].s-pers<=4)return seuls;
   const pres=(a,b)=>Math.max(a.x1-b.x2,b.x1-a.x2,0)+Math.max(a.y1-b.y2,b.y1-a.y2,0)<=130,C=[];
   for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){if(!pres(U[i].c,U[j].c))continue;const s=U[i].s+U[j].s;
-    if(s>=r.pers)C.push({ids:[...U[i].ids,...U[j].ids],s});else for(let k=0;k<U.length;k++)if(k!==i&&k!==j&&(k>j||!pres(U[k].c,U[i].c))&&(pres(U[k].c,U[j].c)||pres(U[k].c,U[i].c))&&s+U[k].s>=r.pers)C.push({ids:[...U[i].ids,...U[j].ids,...U[k].ids],s:s+U[k].s,trois:1})}
+    if(s>=pers)C.push({ids:[...U[i].ids,...U[j].ids],s});else for(let k=0;k<U.length;k++)if(k!==i&&k!==j&&(k>j||!pres(U[k].c,U[i].c))&&(pres(U[k].c,U[j].c)||pres(U[k].c,U[i].c))&&s+U[k].s>=pers)C.push({ids:[...U[i].ids,...U[j].ids,...U[k].ids],s:s+U[k].s,trois:1})}
   const cles=new Set;
   return[...C.sort((a,b)=>(a.s+(a.trois?3:0))-(b.s+(b.trois?3:0))).filter(c=>{const k=[...c.ids].sort().join();return!cles.has(k)&&cles.add(k)}).slice(0,3),...seuls].slice(0,4);
 }

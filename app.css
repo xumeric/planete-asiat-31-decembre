@@ -23,7 +23,7 @@
   --p-fond:light-dark(#fdebe5,#131116);--p-sol:light-dark(#ffffff,#1f1c23);--p-mur:light-dark(#43303c,#75687a);--p-trait:light-dark(#a4949d,#837786);
   --p-chaise:light-dark(#e9e3e6,#3d3843);--p-chaise-t:light-dark(#d3c9ce,#564f5d);--p-dossier:light-dark(#cfc4ca,#5e5666);--p-fin:light-dark(#d3c9ce,#655d6c);
   --p-meuble:light-dark(#f9ecdc,#3d2c2c);--p-texte:light-dark(#6d626b,#c6bcc7);--p-granit:light-dark(#43303c,#4b4152);--p-granit-x:light-dark(#fff,#f3ecf3);
-  --p-inox:light-dark(#e6dcdc,#5d4a50);--p-or:light-dark(#ffd368,#b78a2c);--p-or-t:light-dark(#d79f1e,#d2a545);--p-banq:light-dark(#f6b5a8,#8a3a30);--p-banq-t:light-dark(#ee8f7e,#a5493b);
+  --p-inox:light-dark(#e6dcdc,#5d4a50);--p-etal:light-dark(#ece2e2,#38313e);--p-plat:light-dark(#ffffff,#ddd3df);--p-or:light-dark(#ffd368,#b78a2c);--p-or-t:light-dark(#d79f1e,#d2a545);--p-banq:light-dark(#f6b5a8,#8a3a30);--p-banq-t:light-dark(#ee8f7e,#a5493b);
   --p-bois:light-dark(#e8bf93,#7a5636);--p-boisf:light-dark(#b98357,#6d4a30);--p-vert:light-dark(#58b684,#348a5e);--p-feuille:light-dark(#83cba2,#57b384);--p-haie:light-dark(#bfe6cf,#1f5038);--p-orange:light-dark(#ffb26b,#a7602a);--p-verre:light-dark(#c4e6f5,#35586a);
   --p-libre:light-dark(#ffffff,#2c2832);--p-libre-t:light-dark(#c3b7bd,#6f6676);--p-libre-x:light-dark(#33262f,#f0eaf0);
   --p-res:light-dark(#2f5fe8,#3d69ea);--p-res-t:light-dark(#2049c4,#6e92ff);--p-res-x:#ffffff;
@@ -401,8 +401,28 @@ body.f-ouverte.hors-plan main{padding-right:420px}
 #table-f tfoot .n button:hover{background:var(--act-h);color:var(--act-x);text-decoration:none}
 #table-f tfoot td:focus-within{background:var(--bg)}
 #table-f tfoot input,#table-f tfoot select{min-height:46px}
+/* Ligne choisie : toute la ligne en bleu, la case en cours en jaune */
+#table-f tbody tr:focus-within td,#table-f tfoot tr:focus-within td{background:light-dark(#dbe5ff,#2c3760)}
+#table-f tbody tr:focus-within .n button{color:var(--ink);font-weight:600}
+#table-f tbody tr.s-ok:focus-within .c-etat select{background:var(--bg)}
+#table-f tbody tr td:focus-within,#table-f tfoot tr td:focus-within{background:var(--or)}
+#table-f tr td:focus-within input,#table-f td.c-paie:focus-within select,#table-f tfoot td.c-etat:focus-within select,#table-f tbody tr td.n:focus-within button{color:#2b1900}
+#table-f input:focus,#table-f select:focus{outline-color:light-dark(#a86f00,#fff3d0);border-radius:0}
+#table-f .c-etat select:focus{border-radius:99px}
+#table-f tfoot td.c-etat select:focus{border-radius:0}
+#table-f input::selection{background:#e39a00;color:#2b1900}
+#table-f tfoot td:focus-within input::placeholder{color:#6b4700}
 #table-f .vide td{padding:44px 16px;text-align:center}
 #table-f .neuf td{background:var(--teinte)!important}
+
+/* Réservations mises ensemble */
+.avec{color:var(--lien);font-weight:500}
+#table-f .lie .c-nom input{padding-bottom:15px}
+#table-f .lie .c-nom::after{content:attr(data-avec);position:absolute;left:10px;right:6px;bottom:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:14px;font-weight:500;color:var(--lien);pointer-events:none}
+#table-f .lie td.c-nom:focus-within::after{color:#6b4700}
+#avec-dlg .cherche{margin:12px 0}
+#l-avec{max-height:min(46vh,380px);margin:0;overflow:auto;scrollbar-width:thin}
+#f-cap button{min-height:30px;margin-left:4px;padding:0 10px;font-size:12px}
 
 /* ---------- Cartes ---------- */
 #cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;padding:20px}

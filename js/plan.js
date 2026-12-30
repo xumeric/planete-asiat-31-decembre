@@ -62,16 +62,19 @@ const coins=(o,m=0)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>versMonde(o,i*(o
 function cadre(l){const p=l.flatMap(o=>coins(o)),x=p.map(a=>a[0]),y=p.map(a=>a[1]),x1=Math.min(...x),x2=Math.max(...x),y1=Math.min(...y),y2=Math.max(...y);return{x1,x2,y1,y2,w:x2-x1,h:y2-y1,cx:(x1+x2)/2,cy:(y1+y2)/2}}
 /* Arc : portion de couronne inscrite dans le cadre w × h, centrée en haut ; a = ouverture en degrés, e = épaisseur */
 const arcA=o=>Math.max(20,Math.min(360,+o.a||90)),arcE=o=>Math.max(6,Math.min(+o.e||60,Math.min(o.w,o.h)/2-4));
-function arcD(rx,ry,e,a,i=0){
+// i : retrait vers l'intérieur, q : rayon des coins
+function arcD(rx,ry,e,a,i=0,q=0){
   const X=rx-i,Y=ry-i,x=rx-e+i,y=ry-e+i;if(x<=0||y<=0||X<=x)return'';
   if(a>=359.5)return`M${-X} 0A${X} ${Y} 0 1 1 ${X} 0A${X} ${Y} 0 1 1 ${-X} 0ZM${-x} 0A${x} ${y} 0 1 0 ${x} 0A${x} ${y} 0 1 0 ${-x} 0Z`;
   const da=i?Math.min(a/2-1,i/Math.max(1,(rx+ry)/2-e/2)*180/Math.PI):0,t1=rad(-90-a/2+da),t2=rad(-90+a/2-da),g=a-2*da>180?1:0,p=(u,v,t)=>`${(u*Math.cos(t)).toFixed(1)} ${(v*Math.sin(t)).toFixed(1)}`;
+  if(q>0){const d=Math.min(q/((X+Y)/2),(t2-t1)/3),f=Math.min(q/((x+y)/2),(t2-t1)/3),go=t2-t1-2*d>Math.PI?1:0,gi=t2-t1-2*f>Math.PI?1:0;
+    return`M${p(X,Y,t1+d)}A${X} ${Y} 0 ${go} 1 ${p(X,Y,t2-d)}Q${p(X,Y,t2)} ${p(X-q,Y-q,t2)}L${p(x+q,y+q,t2)}Q${p(x,y,t2)} ${p(x,y,t2-f)}A${x} ${y} 0 ${gi} 0 ${p(x,y,t1+f)}Q${p(x,y,t1)} ${p(x+q,y+q,t1)}L${p(X-q,Y-q,t1)}Q${p(X,Y,t1)} ${p(X,Y,t1+d)}Z`}
   return`M${p(X,Y,t1)}A${X} ${Y} 0 ${g} 1 ${p(X,Y,t2)}L${p(x,y,t2)}A${x} ${y} 0 ${g} 0 ${p(x,y,t1)}Z`;
 }
 // Trait le long de l'arc, à la distance d du bord extérieur
 function arcL(rx,ry,a,d){const X=rx-d,Y=ry-d;if(X<=0||Y<=0)return'';if(a>=359.5)return`M${-X} 0A${X} ${Y} 0 1 1 ${X} 0A${X} ${Y} 0 1 1 ${-X} 0`;const t1=rad(-90-a/2),t2=rad(-90+a/2);return`M${(X*Math.cos(t1)).toFixed(1)} ${(Y*Math.sin(t1)).toFixed(1)}A${X} ${Y} 0 ${a>180?1:0} 1 ${(X*Math.cos(t2)).toFixed(1)} ${(Y*Math.sin(t2)).toFixed(1)}`}
 // n points répartis sur la ligne médiane : [x, y, angle de la tangente]
-function arcPts(o,n){const a=arcA(o),e=arcE(o),rx=o.w/2-e/2,ry=o.h/2-e/2;return Array.from({length:n},(_,i)=>{const t=rad(-90-a/2+a*(i+.5)/n);return[rx*Math.cos(t),ry*Math.sin(t),Math.atan2(ry*Math.cos(t),-rx*Math.sin(t))*180/Math.PI]})}
+function arcPts(o,n,bout=0){const e=arcE(o),rx=o.w/2-e/2,ry=o.h/2-e/2,a=arcA(o)>=359.5?360:Math.max(10,arcA(o)-bout*2/((rx+ry)/2)*180/Math.PI);return Array.from({length:n},(_,i)=>{const t=rad(-90-a/2+a*(i+.5)/n);return[rx*Math.cos(t),ry*Math.sin(t),Math.atan2(ry*Math.cos(t),-rx*Math.sin(t))*180/Math.PI]})}
 const arcLong=o=>rad(arcA(o))*((o.w+o.h)/4-arcE(o)/2);
 // Un arc est découpé en petits rectangles pour savoir s'il touche autre chose
 function pieces(o){if(o.f!=='arc')return[o];const a=arcA(o),e=arcE(o),n=Math.max(2,Math.ceil(a/24)),L=rad(a)*(o.w+o.h)/4/n;return arcPts(o,n).map(([x,y,t])=>{const[X,Y]=versMonde(o,x,y);return{x:X,y:Y,w:L,h:e,r:(o.r||0)+t}})}
@@ -116,7 +119,7 @@ function chaises(t,voisins,rendu=chaise){
 }
 function forme(o){
   const x=-o.w/2,y=-o.h/2;
-  if(o.f==='arc')return`<path class="c" d="${arcD(o.w/2,o.h/2,arcE(o),arcA(o))}"/>`;
+  if(o.f==='arc')return`<path class="c" d="${arcD(o.w/2,o.h/2,arcE(o),arcA(o),0,['buffet','bar'].includes(o.k)?Math.min(18,arcE(o)/4):0)}"/>`;
   if(o.f==='rond')return`<ellipse class="c" rx="${o.w/2}" ry="${o.h/2}"/>`;
   if(o.f==='tete'){const R=o.h*1.07,d=Math.sqrt(R*R-o.h*o.h/4),c=x+R;return`<path class="c" d="M${c+d} ${y}H${-x}V${-y}H${c+d}A${R} ${R} 0 1 1 ${c+d} ${y}Z"/>`}
   return`<rect class="c" x="${x}" y="${y}" width="${o.w}" height="${o.h}" rx="${({table:16,buffet:26,bar:20,dj:20,banquette:14,jeux:16,jardiniere:7,cloison:5,pilier:9,fenetre:5,ecran:5,zone:18})[o.k]||0}"/>`;
@@ -124,12 +127,16 @@ function forme(o){
 /* i : {cls, l1, nom, bas, alerte, voisins, titre, image} */
 function dessinTable(t,i){
   const horiz=Math.abs(Math.cos(rad(t.r)))>.7,L=(t.f==='rond'?.84:1)*(horiz?t.w:t.h)-(t.f==='tete'?t.h*2:8),H=horiz?t.h:t.w,dx=t.f==='tete'?t.h*.95:0;
-  const n=i.nom||'',gros=i.gros&&n,max=gros?Math.min(H*.42,34):t.w>250?26:19,fs=n?Math.max(8,Math.min(max,L/(n.length*.63))):0,force=n&&(n.length*fs*(i.image?.66:.65)>L)?` textLength="${L.toFixed(0)}" lengthAdjust="spacingAndGlyphs"`:'';
-  const serre=H<66,y1=gros?-(25+fs*.72)/2+14:n?(serre?-10:-12):-1,yn=gros?y1+8+fs*.72:y1+fs*.55+8;
-  return`<g class="t ${i.cls}${t.m?' q-'+esc(t.m):''}" data-o="${esc(t.id)}" transform="translate(${t.x} ${t.y}) rotate(${t.r||0})" tabindex="0" role="button" aria-label="${esc(i.titre)}">${chaises(t,i.voisins)}${ombre(t)}${forme(t)}${t.f==='tete'?'':forme({...t,w:t.w-10,h:t.h-10}).replace('class="c"','class="bd"').replace('rx="16"','rx="11"')}${i.assiettes&&!n?chaises(t,i.voisins,assiette):''}<g transform="translate(${dx} 0) rotate(${-(t.r||0)})"><text class="no" y="${y1}">${esc(i.l1)}</text>${n?`<text class="nm" y="${yn.toFixed(1)}" font-size="${fs.toFixed(1)}"${force}>${esc(n)}</text>`:''}<text class="pp" y="${gros?yn+18:n?y1+fs*.55+(serre?21:24):17}">${esc(gros&&H<96?'':i.bas)}</text></g>${i.alerte?`<g class="al" transform="rotate(${-(t.r||0)}) translate(${(horiz?t.w:t.h)/2-6} ${-H/2+6})"><circle r="13"/><text y="6">!</text></g>`:''}</g>`;
+  const n=i.nom||'',N=n.split(' / '),k=N.length,lon=Math.max(...N.map(x=>x.length)),gros=i.gros&&n,max=gros?Math.min(H*.42,34):t.w>250?26:19,serre=H<66;
+  let fs=n?Math.max(8,Math.min(max,L/(lon*.63))):0,pas=0,y1=gros?-(25+fs*.72)/2+14:n?(serre?-10:-12):-1,yn=gros?y1+8+fs*.72:y1+fs*.55+8,yp=gros?yn+18:n?y1+fs*.55+(serre?21:24):17,bas=gros&&H<96?'':i.bas;
+  if(k>1){ // plusieurs groupes à la même table : un nom par ligne, le tout centré dans la table
+    fs=Math.max(7,Math.min(max,L/(lon*.63),(H-28)/(k*1.1)));pas=fs*1.1;let h=17+k*pas-fs*.3;if(H-h<32)bas='';else h+=18;
+    y1=-h/2+13;yn=y1+4+fs*.78;yp=yn+(k-1)*pas+18}
+  const force=x=>(x.length*fs*(i.image?.66:.65)>L)?` textLength="${L.toFixed(0)}" lengthAdjust="spacingAndGlyphs"`:'';
+  return`<g class="t ${i.cls}${t.m?' q-'+esc(t.m):''}" data-o="${esc(t.id)}" transform="translate(${t.x} ${t.y}) rotate(${t.r||0})" tabindex="0" role="button" aria-label="${esc(i.titre)}">${chaises(t,i.voisins)}${ombre(t)}${forme(t)}${t.f==='tete'?'':forme({...t,w:t.w-10,h:t.h-10}).replace('class="c"','class="bd"').replace('rx="16"','rx="11"')}${i.assiettes&&!n?chaises(t,i.voisins,assiette):''}<g transform="translate(${dx} 0) rotate(${-(t.r||0)})"><text class="no" y="${y1}">${esc(i.l1)}</text>${n?N.map((x,j)=>`<text class="nm" y="${(yn+j*pas).toFixed(1)}" font-size="${fs.toFixed(1)}"${force(x)}>${esc(x)}</text>`).join(''):''}<text class="pp" y="${yp}">${esc(bas)}</text></g>${i.alerte?`<g class="al" transform="rotate(${-(t.r||0)}) translate(${(horiz?t.w:t.h)/2-6} ${-H/2+6})"><circle r="13"/><text y="6">!</text></g>`:''}</g>`;
 }
 // Garniture d'un buffet : bacs ou plats posés aux points donnés [x, y, angle]
-const garnir=(g,pts,pw,ph)=>g==='vide'||pw<8||ph<8?'':pts.map(([x,y,t],i)=>g==='bacs'?`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${t.toFixed(0)})"><rect class="plat" x="${(-pw/2).toFixed(1)}" y="${(-ph/2).toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="7"/><rect class="mets k${i%4}" x="${(-pw/2+4).toFixed(1)}" y="${(-ph/2+4).toFixed(1)}" width="${Math.max(0,pw-8).toFixed(1)}" height="${Math.max(0,ph-8).toFixed(1)}" rx="4"/></g>`:`<circle class="plat" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(Math.min(pw,ph)/2).toFixed(1)}"/><circle class="mets k${i%4}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(Math.min(pw,ph)*.31).toFixed(1)}"/>`).join('');
+const garnir=(g,pts,pw,ph)=>g==='vide'||pw<8||ph<8?'':pts.map(([x,y,t],i)=>g==='bacs'?`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${t.toFixed(0)})"><rect class="plat" x="${(-pw/2).toFixed(1)}" y="${(-ph/2).toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="7"/><rect class="mets k${i%4}" x="${(-pw/2+4).toFixed(1)}" y="${(-ph/2+4).toFixed(1)}" width="${Math.max(0,pw-8).toFixed(1)}" height="${Math.max(0,ph-8).toFixed(1)}" rx="4"/></g>`:`<circle class="plat" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(Math.min(pw,ph)/2).toFixed(1)}"/><circle class="mets k${i%4}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(Math.min(pw,ph)*.35).toFixed(1)}"/>`).join('');
 // Haie : deux rangs de feuillage décalés, un peu plus large que son bac
 const haie=(pts,r)=>[['j2',1,0],['j3',.82,1]].map(([k,z,p])=>{const q=(r*z).toFixed(1);return`<path class="${k}" d="${pts.map(([x,y],i)=>i%2===p?`M${(x-q).toFixed(1)} ${y.toFixed(1)}a${q} ${q} 0 1 0 ${2*q} 0a${q} ${q} 0 1 0 ${-2*q} 0`:'').join('')}"/>`}).join('');
 function dessinElement(o,cls=''){
@@ -148,7 +155,7 @@ function dessinElement(o,cls=''){
   if(o.k==='dj'&&Math.max(o.w,o.h)>=150){const v=o.h>o.w,d=Math.max(o.w,o.h)*.3,r=Math.min(Math.min(o.w,o.h)*.36,42);c+=[-d,d].map(p=>`<circle class="vin" cx="${v?0:p}" cy="${v?p:0}" r="${r}"/><circle class="fin" cx="${v?0:p}" cy="${v?p:0}" r="${r*.72}"/><circle class="mets k0" cx="${v?0:p}" cy="${v?p:0}" r="${r*.34}"/>`).join('')}
   if(o.k==='bar')c+=arc?(E>=30?`<path class="fin" d="${arcD(a,b,E,A,8)}"/>`:''):`<rect class="fin" x="${-a+8}" y="${-b+8}" width="${o.w-16}" height="${Math.max(0,o.h-16)}" rx="13"/>`;
   if(o.k==='buffet'){const g=GARNIS[o.d]?o.d:arc||o.f==='rond'?'plats':'bacs'; // plan de travail en granit, bacs en inox, décor au centre
-    if(arc){if(E>=44){const r=Math.min(17,(E-24)/2-4);c+=`<path class="b1" d="${arcD(a,b,E,A,12)}"/>`+garnir(g,arcPts(o,Math.max(1,Math.round(lm/(r*2+24)))),r*2.3,r*2)}}
+    if(arc){if(E>=44){const r=Math.min(20,(E-24)/2-5),tour=A>=359.5,L=tour?lm:lm-28,pas=r*2+18,n=tour?Math.max(4,Math.round(L/pas/4)*4):Math.max(1,Math.round(L/pas));c+=`<path class="b1" d="${arcD(a,b,E,A,11,Math.min(10,E/8))}"/>`+garnir(g,arcPts(o,n,14),r*2.3,r*2)}}
     else if(o.f==='rond'){if(Math.min(a,b)>=60){const n=Math.max(6,Math.round(Math.PI*(a+b-100)/62));c+=`<ellipse class="b1" rx="${a-26}" ry="${b-26}"/>`+garnir(g,Array.from({length:n},(_,i)=>{const t=i/n*2*Math.PI;return[Math.cos(t)*(a-50),Math.sin(t)*(b-50),Math.atan2((b-50)*Math.cos(t),-(a-50)*Math.sin(t))*180/Math.PI]}),g==='bacs'?40:32,g==='bacs'?28:32)+(Math.min(a,b)>=90?`<ellipse class="b2" rx="${a-74}" ry="${b-74}"/>`:'')}}
     else{const W=Math.max(0,o.w-28),H=Math.max(0,o.h-28),v=H>W,L=Math.max(W,H),l=Math.min(W,H),rg=l>=84?2:1,n=Math.max(1,Math.floor((L-6)/58)),pw=(L-6*(n+1))/n,ph=(l-6*(rg+1))/rg,pts=[];
       for(let i=0;i<n;i++)for(let j=0;j<rg;j++){const p=-L/2+6+pw/2+i*(pw+6),q=-l/2+6+ph/2+j*(ph+6);pts.push(v?[q,p,90]:[p,q,0])}
