@@ -74,6 +74,11 @@ function saisir(id,k,txt){
   if(ok&&k==='etat'&&t==='annulee')surMessage(`${titre(r.nom)} annulé${r.amis.length?'':', table libérée'}.`,['Annuler',annuler]);
   return ok;
 }
+/* La case affiche-t-elle ce qui est enregistré ? remettre=true : la remet à jour, même en cours d'édition */
+function caseIntacte(el,remettre){
+  const S=salle(),r=S.L.find(x=>x.id===el.closest('tr')?.dataset.r),k=el.dataset.k;if(!r||!k)return false;const v=COL[k][2](r,S);
+  if(remettre&&el.value!==v){el.value=v;if(el.tagName==='INPUT')el.select()}return el.value===v;
+}
 function ajouterLigne(ensemble){
   const d=i=>document.getElementById('n-'+i),S=salle(),v={};let plus=[];const ko=(k,m)=>{surMessage(m);d(k).focus()};
   for(const[k,,,lire]of COLS){const t=d(k).value.trim();
@@ -136,6 +141,11 @@ function brancherFeuille(){
   corps.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)saisir(e.target.closest('tr').dataset.r,k,e.target.value)});
   T.addEventListener('focusin',e=>{if(e.target.tagName==='INPUT')e.target.select()});
   T.addEventListener('focusout',()=>setTimeout(()=>{if(!geste)peindreFeuille(salle())}));
+  // Listes « Payée en » et « Statut » : le navigateur ne sait pas les copier, on le fait pour lui
+  const listeActive=()=>{const el=document.activeElement;return el?.tagName==='SELECT'&&T.contains(el)?el:null};
+  document.addEventListener('copy',e=>{const el=listeActive();if(!el)return;e.preventDefault();e.clipboardData.setData('text/plain',el.selectedOptions[0]?.textContent||'')});
+  document.addEventListener('paste',e=>{const el=listeActive();if(!el)return;e.preventDefault();const t=norm(e.clipboardData.getData('text/plain')),o=[...el.options].find(o=>norm(o.textContent)===t);
+    if(!o)return surMessage('Ce texte ne correspond à aucun choix de la liste.');if(el.value!==o.value){el.value=o.value;el.dispatchEvent(new Event('change',{bubbles:true}))}});
   // Clavier façon tableur : Entrée et flèches passent d'une ligne à l'autre, Échap annule la saisie
   T.addEventListener('keydown',e=>{
     const el=e.target,k=el.dataset.k;if(!k||e.isComposing)return;const tr=el.closest('tr'),pied=!!tr.closest('tfoot');

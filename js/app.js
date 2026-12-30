@@ -150,7 +150,7 @@ function propPlan(S){
   if(outil==='numero')return`<div class="tete"><h2>Numéroter les tables</h2>${B('finNum','','nu','fermer')}</div><div class="g"><label class="w">Prochain numéro<input id="p-prochain" value="${esc(prochain)}" maxlength="6" autocomplete="off"></label></div><p class="mut">Touche les tables dans l’ordre voulu : chacune prend ce numéro, puis le compteur avance tout seul.</p><p class="mut">Si le numéro est déjà porté par une autre table, les deux échangent. Les réservations restent sur leur table.</p><div class="pile">${B('finNum','Terminer','p')}</div>`;
   const l=sel.map(i=>S.O.find(o=>o.id===i)).filter(Boolean);
   if(!l.length){const s=S.O.find(o=>o.k==='salle'),c=chevauchements(S.O);
-    return`<h2>Salle</h2><div class="g">${champ('p-W','Largeur (cm)',s.w,'number','min="300" max="6000" step="10"')}${champ('p-H','Profondeur (cm)',s.h,'number','min="300" max="6000" step="10"')}</div><p class="mut">Les cotes sont estimées d’après ton schéma. Corrige-les quand tu auras les vraies mesures.</p>${c.size?`<p class="avis">${pl(c.size,'objet')} se chevauchent (contour rouge).</p>`:''}<h3>Gestes</h3><dl class="gestes"><dt>Déplacer un objet</dt><dd>Glisser</dd><dt>Régler un objet</dt><dd>Cliquer dessus</dd><dt>En choisir plusieurs</dt><dd>Maj + clic, ou Zone</dd><dt>Ajuster de 5 cm</dt><dd>Flèches</dd><dt>Supprimer</dt><dd>Suppr</dd><dt>Parcourir le plan</dt><dd>Molette</dd><dt>Zoomer</dt><dd>Ctrl + molette</dd></dl><p class="mut">« Élément » ouvre la bibliothèque : banquettes, buffets droits, ronds ou en arc, colonnes, plantes…</p>`}
+    return`<h2>Salle</h2><div class="g">${champ('p-W','Largeur (cm)',s.w,'number','min="300" max="6000" step="10"')}${champ('p-H','Profondeur (cm)',s.h,'number','min="300" max="6000" step="10"')}</div><p class="mut">Les cotes sont estimées d’après ton schéma. Corrige-les quand tu auras les vraies mesures.</p>${c.size?`<p class="avis">${pl(c.size,'objet')} se chevauchent (contour rouge).</p>`:''}<h3>Gestes</h3><dl class="gestes"><dt>Déplacer un objet</dt><dd>Glisser</dd><dt>Régler un objet</dt><dd>Cliquer dessus</dd><dt>En choisir plusieurs</dt><dd>Maj + clic, ou Zone</dd><dt>Ajuster de 5 cm</dt><dd>Flèches</dd><dt>Copier, couper, coller</dt><dd>Ctrl + C, X, V</dd><dt>Annuler, rétablir</dt><dd>Ctrl + Z, Y</dd><dt>Supprimer</dt><dd>Suppr</dd><dt>Parcourir le plan</dt><dd>Molette</dd><dt>Zoomer</dt><dd>Ctrl + molette</dd></dl><p class="mut">« Élément » ouvre la bibliothèque : banquettes, buffets droits, ronds ou en arc, colonnes, plantes…</p>`}
   if(l.length===1){const o=l[0],T=o.k==='table',arc=o.f==='arc',R=T&&(!o.f||o.f==='rect'||o.f==='box'),A=o.f==='box'?'b':o.sa||'',Z=o.f==='box'?'b':o.sb||'';
     const fo=T?Object.entries(FORMES):(FORME_DE[o.k]||[]).map(k=>[k,k==='rect'&&['pilier','zone','jeux'].includes(o.k)?'Rectangulaire':FORMES_E[k]]),noms=l=>l.map(k=>[k,MATIERES[k]]);
     const aspect=[T||o.k==='chaise'?liste('p-ch',T?'Chaises':'Modèle',Object.entries(CHAISES),o.ch||'cuir',T&&R?'':'w'):'',
@@ -299,6 +299,26 @@ function dupliquer(){
   for(const{id,av,...o}of l){const n='x'+nouvelId();if(o.k==='table')o.num=nT.shift();if(o.g){if(!g.has(o.g))g.set(o.g,nouvelId());o.g=g.get(o.g)}v[n]={...o,x:o.x+dx,y:o.y+dy}}
   if(faire([{t:'p',v}],pl(l.length,'objet')+' en double')){sel=Object.keys(v);rendre(true)}
 }
+/* Copier, couper, coller. On colle sous la souris si elle est sur le plan, sinon juste à côté de l'original */
+let presse=null, souris=null;
+function copier(){
+  const l=choisis();if(!l.length){surMessage('Choisis d’abord une table ou un élément.');return false}
+  presse={l:l.map(({id,av,...o})=>o),n:0};surMessage(`${l.length>1?pl(l.length,'objet')+' copiés':l[0].k==='table'?`Table ${l[0].num} copiée`:'Élément copié'}. Ctrl + V pour coller.`);return true;
+}
+function couper(){if(copier()){const n=presse;supprimer();if(sel.length)presse=null;else{n.coupe=true;surMessage(`${n.l.length>1?pl(n.l.length,'objet')+' coupés':n.l[0].k==='table'?`Table ${n.l[0].num} coupée`:'Élément coupé'}. Ctrl + V pour coller.`,['Annuler',annuler])}}}
+function collerIci(){
+  if(!presse)return surMessage('Rien à coller : choisis une table, puis Ctrl + C.');
+  const O=objets(),T=O.filter(t=>t.k==='table'),s=O.find(o=>o.k==='salle'),c=cadre(presse.l),ici=souris&&!souris.pris&&souris.x>0&&souris.y>0&&souris.x<s.w&&souris.y<s.h;
+  if(ici)souris.pris=true;else presse.n++;
+  const rond=v=>Math.round(v/5)*5,pas=ici?0:presse.coupe?(presse.n-1)*40:presse.n*40,borne=(d,a,b,m)=>b-a>m?d:Math.max(-a,Math.min(m-b,d));
+  const dx=rond(borne(ici?souris.x-c.cx:pas,c.x1,c.x2,s.w)),dy=rond(borne(ici?souris.y-c.cy:pas,c.y1,c.y2,s.h)),v={},g=new Map,pris=[...T];
+  for(const m of presse.l){const o={...m,x:m.x+dx,y:m.y+dy};
+    if(o.k==='table'){if(pris.some(t=>norm(t.num)===norm(o.num)))o.num=numLibre([...pris,...presse.l.filter(t=>t.k==='table')])[0];pris.push(o)} // une table coupée reprend son numéro, une copie prend le suivant
+    if(o.g){if(!g.has(o.g))g.set(o.g,nouvelId());o.g=g.get(o.g)}v['x'+nouvelId()]=o}
+  const l=Object.values(v);if(faire([{t:'p',v}],pl(l.length,'objet')+(l.length>1?' collés':' collé'))){sel=Object.keys(v);outil='select';rendre(true);montrer(sel);dessiner();surMessage(l.length===1&&l[0].k==='table'?`Table ${l[0].num} collée.`:`${pl(l.length,'objet')} ${l.length>1?'collés':'collé'}.`,['Annuler',annuler])}
+}
+$('plan').addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){const[x,y]=monde(e);if(!souris||Math.hypot(e.clientX-souris.cx,e.clientY-souris.cy)>4)souris={x,y,cx:e.clientX,cy:e.clientY}}});
+$('plan').addEventListener('pointerleave',()=>souris=null);
 function supprimer(){
   const l=choisis(),S=salle(),occ=l.filter(o=>S.sur.get(o.id)?.length);if(!l.length)return;
   if(occ.length)return surMessage(`Table ${nums(occ.map(o=>o.id),S.parId)} occupée : libère-la avant de la supprimer.`);
@@ -469,7 +489,13 @@ $('plan').addEventListener('pointerleave',cacherBulle);$('plan').addEventListene
 addEventListener('keydown',e=>{
   const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),champ=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
   if(document.querySelector('dialog[open]'))return;
+  // Dans le tableau : Ctrl + Z corrige d'abord la frappe en cours, puis annule la dernière modification enregistrée
+  if(c&&(k==='z'||k==='y')&&e.target.closest('#corps-f')&&caseIntacte(e.target)){e.preventDefault();k==='y'||e.shiftKey?retablir():annuler();return caseIntacte(e.target,true)}
   if(c&&k==='z'&&!champ){e.preventDefault();return e.shiftKey?retablir():annuler()}if(c&&k==='y'&&!champ){e.preventDefault();return retablir()}
+  if(c&&!e.shiftKey&&!e.altKey&&'cxv'.includes(k)&&page==='plan'&&(!champ||e.target.tagName==='SELECT')&&!String(getSelection())){
+    if(mode==='plan'){e.preventDefault();return k==='c'?copier():k==='x'?couper():collerIci()}
+    if(sel.length||presse){e.preventDefault();return surMessage('Pour copier ou coller des tables, ouvre « Modifier le plan ».',['Ouvrir',()=>{const s=sel;mode='plan';selR=null;choix=null;outil='select';sel=s;rendre(true)}])}
+  }
   if(champ)return;
   if(k==='escape'){sel=[];selR=null;choix=null;if(outil==='numero'||outil==='joindre')outil='select';return rendre(true)}
   const o=e.target.closest?.('#plan [data-o]');if(o&&(k==='enter'||k===' ')){e.preventDefault();return toucher(o.dataset.o,e.shiftKey)}
