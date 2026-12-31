@@ -69,7 +69,7 @@ async function lireFichier(f){
   const i=G.findIndex(r=>r.some(x=>norm(x)==='nom'));if(i<0)return{erreur:'Je ne trouve pas de colonne « Nom » dans ce fichier.'};
   const col=(...m)=>G[i].findIndex(x=>m.some(k=>norm(x).includes(k))),c={nom:G[i].findIndex(x=>norm(x)==='nom'),prenom:col('prenom'),pers:col('pers','couvert'),table:col('table'),prio:col('priorite'),tel:col('tel'),statut:col('statut'),heure:col('heure'),note:col('remarque','note'),enf:col('enfant'),acompte:col('acompte','caution'),paie:col('payee','paiement'),tags:col('particularit')};
   if(c.pers<0)return{erreur:'Je ne trouve pas de colonne « Personnes » dans ce fichier.'};
-  const S=salle(),ops=[],non=[],vus=new Set,cle=r=>norm(r.nom)+'|'+norm(r.prenom),prises=new Map;S.L.forEach(r=>r.tables.forEach(t=>prises.set(t,r.id)));
+  const S=salle(),ops=[],non=[],vus=new Set,cle=r=>norm(r.nom)+'|'+norm(r.prenom),prises=new Map;const noter=(t,r)=>prises.set(t,[...(prises.get(t)||[]).filter(x=>x.id!==r.id),r]);S.L.forEach(r=>r.tables.forEach(t=>noter(t,r)));
   let nv=0,md=0,ig=0,p=Math.max(0,...S.L.map(r=>r.prio));
   for(const l of G.slice(i+1)){
     const g=k=>c[k]<0?'':(l[c[k]]||''),nom=g('nom').toUpperCase().replace(/’/g,"'"),pers=Math.round(+g('pers'));if(!nom)continue;if(!(pers>0)){ig++;continue}
@@ -77,7 +77,7 @@ async function lireFichier(f){
     if(+g('prio'))o.prio=+g('prio');if(g('tel')&&!/non rens/i.test(g('tel')))o.tel=g('tel');if(g('note'))o.note=g('note');if(g('heure'))o.heure=g('heure');if(+g('enf')>0)o.enf=Math.round(+g('enf'));if(+g('acompte')>0)o.acompte=+g('acompte');if(g('paie')){const x=Object.keys(PAIES).find(k=>norm(PAIES[k])===norm(g('paie')));if(x)o.paie=x}if(g('tags')){const t=Object.keys(TAGS).filter(k=>norm(g('tags')).includes(norm(TAGS[k])));if(t.length)o.tags=t}
     if(g('statut')){const s=norm(g('statut'));o.statut=/annul/.test(s)?'annulee':/confirmer|attente/.test(s)?'attente':'ok'}
     const av=S.L.find(r=>cle(r)===k),id=av?.id||nouvelId();
-    if(g('table')&&!/placer/i.test(g('table'))){const t=lireTables(g('table'),S.T),pris=t.ids.filter(x=>prises.has(x)&&prises.get(x)!==id&&!(av&&S.L.some(r=>r.id===prises.get(x)&&lies(r,av))));if(t.non.length||pris.length)non.push(`${nom} (${g('table')})`);else{o.tables=t.ids;t.ids.forEach(x=>prises.set(x,id))}}
+    if(g('table')&&!/placer/i.test(g('table'))){const t=lireTables(g('table'),S.T),moi={id,avec:av?.avec,pers,besoin:pers+(av?.amis||[]).reduce((a,x)=>a+x.pers,0),tables:t.ids},pris=t.ids.filter(x=>{const l=(prises.get(x)||[]).filter(y=>!lies(y,moi));return l.length&&!(t.ids.length===1&&partage(S.parId.get(x),l,moi))});if(t.non.length||pris.length)non.push(`${nom} (${g('table')})`);else{o.tables=t.ids;t.ids.forEach(x=>noter(x,moi))}}
     if(av){const d=Object.fromEntries(Object.entries(o).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(av[k]??'')));if(Object.keys(d).length){ops.push({t:'r',id,v:d});md++}}
     else{o.prio??=++p;ops.push({t:'r',id,v:{statut:'ok',tables:[],...o}});nv++}
   }

@@ -147,6 +147,12 @@ const complet=r=>[titre(r.nom),r.prenom].filter(Boolean).join(' ');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const lies=(a,b)=>a.id===b.id||!!a.avec&&a.avec===b.avec;
 const nomsDe=r=>[r,...(r.amis||[])].map(x=>titre(x.nom)).join(' et ');
+/* Une table de 4 (banquette ou chaises) peut servir à plusieurs petites réservations de 1 ou 2 personnes, sans les lier entre elles.
+   l : réservations déjà à la table, r : celle qu'on voudrait y ajouter */
+const PETIT=2, besoinDe=r=>r.besoin||r.pers||0;
+const groupesDe=l=>l.filter((r,i)=>l.findIndex(x=>lies(x,r))===i);
+const resteA=(t,l)=>t.s-groupesDe(l).reduce((a,r)=>a+besoinDe(r),0);
+const partage=(t,l,r)=>!!t&&t.s===4&&!t.g&&l.every(x=>besoinDe(x)<=PETIT&&(x.tables||[]).every(i=>i===t.id))&&(!r||besoinDe(r)<=PETIT)&&resteA(t,l)>=(r?besoinDe(r):0);
 /* Partage des tables entre réservations mises ensemble : une chacune si possible, le reste à qui manque de places.
    S'il y a moins de tables que de groupes, la première les porte toutes et les noms s'affichent ensemble. */
 function repartir(membres,ids,S){
@@ -170,7 +176,7 @@ function salle(tmp){
   // Nom écrit sur chaque table : celui de son groupe si chacun a la sienne, sinon tous les noms
   const affiche=new Map(T.map(t=>{const l=sur.get(t.id),a=l.filter(r=>r.propres.includes(t.id));return[t.id,a.length&&l.every(r=>r.propres.length)?a:l]}));
   const actives=L.filter(r=>r.statut!=='annulee'),alertes=[],enAlerte=new Set;
-  for(const t of T)if(sur.get(t.id).some(r=>!lies(r,sur.get(t.id)[0]))){enAlerte.add(t.id);alertes.push({id:t.id,b:sur.get(t.id).find(r=>!lies(r,sur.get(t.id)[0])).id,txt:`Table ${t.num} attribuée deux fois : ${sur.get(t.id).map(r=>titre(r.nom)).join(' et ')}`})}
+  for(const t of T)if(sur.get(t.id).some(r=>!lies(r,sur.get(t.id)[0]))&&!partage(t,sur.get(t.id))){enAlerte.add(t.id);alertes.push({id:t.id,b:sur.get(t.id).find(r=>!lies(r,sur.get(t.id)[0])).id,txt:`Table ${t.num} attribuée deux fois : ${sur.get(t.id).map(r=>titre(r.nom)).join(' et ')}`})}
   for(const r of actives)if(r.tables.length&&r.places<r.besoin&&!r.amis.some(x=>L.indexOf(x)<L.indexOf(r))){r.tables.forEach(i=>enAlerte.add(i));alertes.push({b:r.id,txt:`${nomsDe(r)}, table ${nums(r.tables,parId)} : ${r.places} places pour ${r.besoin}, il manque ${pl(r.besoin-r.places,'chaise')}`})}
   const cap=T.reduce((a,t)=>a+t.s,0),libres=T.filter(t=>!sur.get(t.id).length),couverts=actives.reduce((a,r)=>a+r.pers,0),aPlacer=actives.filter(r=>!r.tables.length);
   const occ=T.filter(t=>sur.get(t.id).length).reduce((a,t)=>a+t.s,0);
@@ -185,6 +191,10 @@ function conseils(r,S){
   const vus=new Set,U=[],pers=r.besoin||r.pers;
   for(const t of S.T){const ids=ensemble(t.id,S.T);if(vus.has(t.id))continue;ids.forEach(i=>vus.add(i));if(ids.some(i=>S.sur.get(i).some(x=>!lies(x,r))))continue;const l=ids.map(i=>S.parId.get(i));U.push({ids,s:l.reduce((a,x)=>a+x.s,0),c:cadre(l)})}
   const seuls=U.filter(u=>u.s>=pers).sort((a,b)=>a.s-b.s).slice(0,3);
+  if(pers<=PETIT){ // petites réservations : les tables de 2, puis une place à côté d'une autre à une table de 4, puis les tables de 4 vides
+    const deux=U.filter(u=>u.s>=pers&&u.s<4).sort((a,b)=>a.s-b.s).slice(0,2),quatre=U.filter(u=>u.s===4&&u.ids.length===1);
+    const cote=S.T.map(t=>({t,l:S.sur.get(t.id).filter(x=>!lies(x,r))})).filter(({t,l})=>l.length&&partage(t,l,{pers})).map(({t,l})=>({ids:[t.id],s:resteA(t,l),avec:groupesDe(l).map(nomsDe).join(', ')})).slice(0,2);
+    const P=[...deux,...cote,...quatre.slice(0,deux.length?1:2)];if(P.length)return P}
   if(seuls.length&&seuls[0].s-pers<=4)return seuls;
   const pres=(a,b)=>Math.max(a.x1-b.x2,b.x1-a.x2,0)+Math.max(a.y1-b.y2,b.y1-a.y2,0)<=130,C=[];
   for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){if(!pres(U[i].c,U[j].c))continue;const s=U[i].s+U[j].s;

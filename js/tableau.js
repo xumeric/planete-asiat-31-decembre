@@ -82,7 +82,7 @@ function caseIntacte(el,remettre){
 function ajouterLigne(ensemble){
   const d=i=>document.getElementById('n-'+i),S=salle(),v={};let plus=[];const ko=(k,m)=>{surMessage(m);d(k).focus()};
   for(const[k,,,lire]of COLS){const t=d(k).value.trim();
-    if(k==='table'){const{ids,non}=lireTables(t,S.T);if(non.length)return ko(k,`Table ${non.join(', ')} introuvable sur le plan.`);const p=[...new Set(ids.flatMap(i=>S.sur.get(i)))];if(p.length&&ensemble!==true){d(k).focus();return surMessage(`Table déjà attribuée à ${titre(p[0].nom)}.`,['Les mettre ensemble',()=>ajouterLigne(true)])}v.tables=ids.filter(i=>!S.sur.get(i).length);if(p.length){const[g,l]=opsLier(p);v.avec=g;plus=l}continue}
+    if(k==='table'){const{ids,non}=lireTables(t,S.T);if(non.length)return ko(k,`Table ${non.join(', ')} introuvable sur le plan.`);const p=[...new Set(ids.flatMap(i=>S.sur.get(i)))];if(p.length&&ids.length===1&&ensemble!==true&&partage(S.parId.get(ids[0]),p,{pers:v.pers})){v.tables=ids;continue}if(p.length&&ensemble!==true){d(k).focus();return surMessage(`Table déjà attribuée à ${titre(p[0].nom)}.`,['Les mettre ensemble',()=>ajouterLigne(true)])}v.tables=ids.filter(i=>!S.sur.get(i).length);if(p.length){const[g,l]=opsLier(p);v.avec=g;plus=l}continue}
     const x=lire(t);if(x.err)return ko(k,x.err);Object.assign(v,x)}
   if(v.statut==='annulee'){v.tables=[];delete v.avec;plus=[]}
   const id=nouvelId();v.prio=Math.max(0,...S.L.map(r=>r.prio))+1;v.cree=Date.now();

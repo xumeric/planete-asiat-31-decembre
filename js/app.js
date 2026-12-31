@@ -24,7 +24,7 @@ function contenu(S,{image}={}){
   const ordre={zone:0,porte:1,cloison:2,pilier:2,fenetre:2,plante:4,texte:5};
   const rang=o=>o.k==='pilier'&&o.f==='rond'?4:ordre[o.k]??3,E=S.O.filter(o=>o.k!=='table'&&o.k!=='salle').sort((a,b)=>rang(a)-rang(b)).map(o=>dessinElement(o,(chev.has(o.id)?'chev ':'')+(!image&&sel.includes(o.id)?'sel':''))).join('');
   const T=S.T.map(t=>{
-    const l=S.affiche.get(t.id),cls=[statutDe(l)],n=l.reduce((a,x)=>a+x.pers,0);
+    const l=S.affiche.get(t.id),cls=[statutDe(l)],n=l.reduce((a,x)=>a+x.pers,0),gros=!image&&mode==='service'&&cam.k<GROS,dispo=l.length&&partage(t,l)?resteA(t,l):0;
     if(!image){
       if(mode==='plan'){if(sel.includes(t.id)||outil==='numero'&&dernierNum===t.id)cls.push('sel');if(chev.has(t.id))cls.push('chev')}
       else if(choix){if(choix.includes(t.id))cls.push('sel');else if(conseil?.has(t.id))cls.push('conseil')}
@@ -32,7 +32,7 @@ function contenu(S,{image}={}){
       else if(conseil?.has(t.id))cls.push('conseil');
       else if(q&&!l.some(x=>correspond(x,S))&&norm(t.num)!==q.replace(/^table\s*/,''))cls.push('fane');
     }
-    return dessinTable(t,{cls:cls.join(' '),l1:t.num,nom:l.map(x=>titre(x.nom)+(x.prenom&&memes.has(x.nom)?` ${x.prenom[0]}.`:'')).join(' / '),bas:l.length?`${n} pers.`:`${t.s} pl.`,alerte:S.enAlerte.has(t.id),voisins:t.g?parG.get(t.g).filter(x=>x!==t):[],image,assiettes:!image&&mode==='service'&&!compact(),gros:!image&&mode==='service'&&cam.k<GROS,titre:`Table ${t.num}, ${pl(t.s,'place')}, ${l.length?S.sur.get(t.id).map(complet).join(', ')+', '+pl(n,'personne'):'libre'}`});
+    return dessinTable(t,{cls:cls.join(' '),l1:gros&&dispo?`${t.num} · reste ${dispo}`:t.num,nom:l.map(x=>titre(x.nom)+(x.prenom&&memes.has(x.nom)?` ${x.prenom[0]}.`:'')).join(' / '),bas:l.length?dispo?`${n} sur ${t.s}`:`${n} pers.`:`${t.s} pl.`,alerte:S.enAlerte.has(t.id),voisins:t.g?parG.get(t.g).filter(x=>x!==t):[],image,assiettes:!image&&mode==='service'&&!compact(),gros,titre:`Table ${t.num}, ${pl(t.s,'place')}, ${l.length?S.sur.get(t.id).map(complet).join(', ')+', '+pl(n,'personne'):'libre'}`});
   }).join('');
   const G=[...parG.values()].filter(l=>l.length>1).map(l=>l.map(t=>`<rect class="asm" x="${-t.w/2-5}" y="${-t.h/2-5}" width="${t.w+10}" height="${t.h+10}" rx="8" transform="translate(${t.x} ${t.y}) rotate(${t.r||0})"/>`).join('')).join('');
   return E+G+T;
@@ -112,6 +112,14 @@ function propJoindre(S){
   return o+`<div class="pile">${B('asmA','Coller les tables','p','assembler')}<div class="deux">${B('asmH','Côte à côte')}${B('asmV','L’une sous l’autre')}</div></div>`;
 }
 const amisHtml=r=>r.amis.length?`<h3>Ensemble avec</h3><div class="pile">${r.amis.map(x=>`<button data-r="${esc(x.id)}" class="prop"><b>${esc(complet(x))}</b><span>${x.pers} pers.</span></button>`).join('')}</div>`:'';
+/* Table de 4 occupée par une petite réservation : qui d'autre y est, et qui peut encore s'y mettre */
+const poser=(l,t)=>`<div class="pile">${l.map(x=>`<button data-pose="${esc(x.id)}" data-sur="${esc(t.id)}" class="prop"><b>${esc(x.amis.length?nomsDe(x):complet(x))}</b><span>${x.besoin} pers.</span></button>`).join('')}</div>`;
+function partageHtml(t,S,r){
+  const l=t?S.sur.get(t.id):[];if(!l.length||!partage(t,l))return'';
+  const avec=r?l.filter(x=>!lies(x,r)):[],reste=resteA(t,l),p=S.aPlacer.filter(x=>x.besoin<=Math.min(PETIT,reste));
+  return(avec.length?`<h3>À la même table</h3><div class="pile">${avec.map(x=>`<button data-r="${esc(x.id)}" class="prop"><b>${esc(complet(x))}</b><span>${x.pers} pers.</span></button>`).join('')}</div>`:'')
+    +(reste>0?`<h3>Encore ${pl(reste,'place libre','places libres')} à la table ${esc(t.num)}</h3><div class="pile"><button data-a="nouveauCote" data-sur="${esc(t.id)}">Nouvelle réservation à côté</button></div>${p.length?poser(p,t):''}`:'');
+}
 const enBloc=(ids,S)=>ids.some(i=>S.parId.get(i)?.g);
 function propService(S){
   if(outil==='joindre')return propJoindre(S);
@@ -123,15 +131,17 @@ function propService(S){
     <div class="carte"><div><small>Personnes</small><b>${r.pers}</b></div><div><small>Table</small><b>${esc(nums(r.tables,S.parId))||'–'}</b></div><div><small>Heure</small><b>${esc(heureFr(r.heure))||'–'}</b></div></div>`;
     if(manque)o+=`<p class="avis">${pl(r.places,'place')} à cette table : il en manque ${r.besoin-r.places}${r.amis.length?` pour les ${r.besoin} personnes`:''}.</p>`;
     if(choix){
-      const s=choix.reduce((a,i)=>a+(S.parId.get(i)?.s||0),0),pris=[...new Set(choix.flatMap(i=>S.sur.get(i)||[]))].filter(x=>!lies(x,r));
+      const s=choix.reduce((a,i)=>a+(S.parId.get(i)?.s||0),0),pris=[...new Set(choix.flatMap(i=>S.sur.get(i)||[]))].filter(x=>!lies(x,r)),t1=choix.length===1&&S.parId.get(choix[0]),cote=pris.length&&partage(t1,pris,r);
       o+=`<h3>Choisir une table</h3>`;
-      if(choix.length){o+=`<p class="gros">Table ${esc(nums(choix,S.parId))}<span>${s} places pour ${r.besoin}</span></p>`;
-        if(pris.length)o+=`<p class="avis">Déjà attribuée à ${esc(pris.map(x=>`${complet(x)} (${x.pers})`).join(', '))}.</p><div class="pile">${B('ensemble','Mettre ensemble, garder les noms','p','groupe')}${B('prendre','Prendre la table à sa place')}${B('vider','Choisir une autre table')}</div>`;
+      if(choix.length){o+=`<p class="gros">Table ${esc(nums(choix,S.parId))}<span>${cote?pl(resteA(t1,pris),'place libre','places libres'):s+' places'} pour ${r.besoin}</span></p>`;
+        if(cote)o+=`<p class="mut">${esc(pris.map(x=>`${complet(x)} (${x.pers})`).join(', '))} y ${pris.length>1?'sont':'est'} déjà. Chacun garde son nom.</p><div class="pile">${B('attribuer','Partager cette table','p')}${B('vider','Choisir une autre table')}</div>`;
+        else         if(pris.length)o+=`<p class="avis">Déjà attribuée à ${esc(pris.map(x=>`${complet(x)} (${x.pers})`).join(', '))}.</p><div class="pile">${B('ensemble','Mettre ensemble, garder les noms','p','groupe')}${B('prendre','Prendre la table à sa place')}${B('vider','Choisir une autre table')}</div>`;
         else o+=`${s<r.besoin?`<p class="avis">Il manque ${pl(r.besoin-s,'place')}. Touche une table voisine pour l’ajouter.</p>`:''}<div class="pile">${B('attribuer',s<r.besoin?'Attribuer quand même':'Attribuer cette table','p')}${B('vider','Effacer le choix')}</div>`}
-      else{const c=conseils(r,S);o+=`<p class="mut">Touche une table sur le plan${c.length?', ou prends une proposition.':'.'}</p><div class="pile">${c.map(x=>`<button data-ids="${esc(x.ids.join())}" class="prop"><b>Table ${esc(nums(x.ids,S.parId))}</b><span>${x.s} places</span></button>`).join('')}</div>`}
+      else{const c=conseils(r,S);o+=`<p class="mut">Touche une table sur le plan${c.length?', ou prends une proposition.':'.'}</p><div class="pile">${c.map(x=>`<button data-ids="${esc(x.ids.join())}" class="prop"><b>Table ${esc(nums(x.ids,S.parId))}</b><span>${x.avec?`à côté de ${esc(x.avec)}`:`${x.s} places`}</span></button>`).join('')}</div>`}
       if(r.tables.length)o+=`<div class="pile">${B('garder','Garder la table actuelle')}</div>`;
     }else if(r.statut!=='annulee')o+=`<div class="pile">${B('arrive',r.arrive?'Annuler l’arrivée':'Marquer arrivé',r.arrive?'':'p')}<div class="deux">${B('changer','Changer de table')}${B('modifier','Modifier')}</div>${r.tables.length?enBloc(r.tables,S)?B('separer','Séparer les tables','','separer'):B('joindre',r.tables.length>1?'Coller les tables':'Ajouter une table à côté','','assembler'):''}</div>`;
     else o+=`<div class="pile">${B('retablir','Rétablir la réservation','p')}${B('modifier','Modifier')}</div>`;
+    if(!choix)o+=partageHtml(r.tables.length===1&&S.parId.get(r.tables[0]),S,r);
     if(r.statut!=='annulee')o+=`${amisHtml(r)}<div class="pile">${B('lier',r.amis.length?'Ajouter un autre groupe':'Mettre avec une autre réservation','','groupe')}${r.amis.length?B('delier','Ne plus les mettre ensemble'):''}</div>`;
     o+=`<dl><dt>Téléphone</dt><dd class="tel">${r.tel?esc(r.tel):'Non renseigné'}${r.telv?`<br>${B('telok','Marquer comme vérifié','lien')}`:''}</dd><dt>Caution</dt><dd>${r.acompte?`${euros(r.acompte)}${PAIES[r.paie]?', '+PAIES[r.paie].toLowerCase():''}`:'Aucune'}</dd>${r.enf?`<dt>Enfants</dt><dd>${r.enf}</dd>`:''}${r.note?`<dt>Remarque</dt><dd>${esc(r.note)}</dd>`:''}<dt>Réservation</dt><dd>n° ${r.prio||'–'}${r.cree?', le '+new Date(r.cree).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):''}</dd></dl>`;
     if(r.statut==='annulee')return o+`<div class="bas">${B('effacer','Effacer définitivement','d')}</div>`;
@@ -139,11 +149,11 @@ function propService(S){
   }
   const ts=sel.map(i=>S.parId.get(i)).filter(Boolean);if(!ts.length)return'';
   const s=ts.reduce((a,t)=>a+t.s,0),l=[...new Set(ts.flatMap(t=>S.sur.get(t.id)))];
-  let o=`${RETOUR()}<h2>Table ${esc(nums(ts.map(t=>t.id),S.parId))}</h2><p class="etqs"><span class="etat-r">${l.length?l.every(x=>lies(x,l[0]))?'Ensemble':'Deux réservations':'Libre'}</span><span class="puce">${pl(s,'place')}</span></p>`;
-  if(l.length&&l.every(x=>lies(x,l[0])))return o+`<div class="pile">${l.map(x=>`<button data-r="${esc(x.id)}" class="prop"><b>${esc(complet(x))}</b><span>${x.pers} pers.</span></button>`).join('')}</div>`;
+  let o=`${RETOUR()}<h2>Table ${esc(nums(ts.map(t=>t.id),S.parId))}</h2><p class="etqs"><span class="etat-r">${l.length?l.every(x=>lies(x,l[0]))?'Ensemble':ts.length===1&&partage(ts[0],l)?'Partagée':'Deux réservations':'Libre'}</span><span class="puce">${pl(s,'place')}</span></p>`;
+  if(l.length&&(l.every(x=>lies(x,l[0]))||ts.length===1&&partage(ts[0],l)))return o+`<div class="pile">${l.map(x=>`<button data-r="${esc(x.id)}" class="prop"><b>${esc(complet(x))}</b><span>${x.pers} pers.</span></button>`).join('')}</div>${partageHtml(ts.length===1&&ts[0],S)}`;
   if(l.length)return o+`<p class="avis">Cette table est donnée deux fois. Ouvre un groupe pour le déplacer.</p><div class="pile">${l.map(x=>`<button data-r="${esc(x.id)}" class="prop"><b>${esc(complet(x))}</b><span>${x.pers} pers.</span></button>`).join('')}</div>`;
-  const p=S.aPlacer.filter(x=>x.besoin<=s&&x.besoin>s/2).slice(0,6);
-  return o+`<div class="pile">${B('nouveauIci','Nouvelle réservation ici','p')}${enBloc(sel,S)?B('separer','Séparer les tables','','separer'):''}${B('joindre','Ajouter une table à côté','','assembler')}</div>${p.length?`<h3>Groupes de cette taille à placer</h3><div class="pile">${p.map(x=>`<button data-pose="${esc(x.id)}" class="prop"><b>${esc(complet(x))}</b><span>${x.pers} pers.</span></button>`).join('')}</div>`:'<p class="mut">Aucun groupe à placer ne correspond à cette taille.</p>'}`;
+  const p=S.aPlacer.filter(x=>x.besoin<=s&&x.besoin>s/2).slice(0,6),duos=ts.length===1&&partage(ts[0],[])?S.aPlacer.filter(x=>x.besoin<=PETIT):[];
+  return o+`<div class="pile">${B('nouveauIci','Nouvelle réservation ici','p')}${enBloc(sel,S)?B('separer','Séparer les tables','','separer'):''}${B('joindre','Ajouter une table à côté','','assembler')}</div>${p.length?`<h3>Groupes de cette taille à placer</h3><div class="pile">${p.map(x=>`<button data-pose="${esc(x.id)}" class="prop"><b>${esc(complet(x))}</b><span>${x.pers} pers.</span></button>`).join('')}</div>`:duos.length?'':'<p class="mut">Aucun groupe à placer ne correspond à cette taille.</p>'}${duos.length?`<h3>Réservations de 1 ou 2 à placer</h3>${poser(duos,ts[0])}`:''}`;
 }
 function propPlan(S){
   if(outil==='joindre')return propJoindre(S);
@@ -226,10 +236,10 @@ function choisirR(id,poser){
 /* Refuse toute double réservation ; prendre=true remet l'ancien groupe « à placer » */
 function attribuer(id,ids,prendre){
   const S=salle(),r=S.L.find(x=>x.id===id);if(!r)return false;
-  const autres=[...new Set(ids.flatMap(i=>S.sur.get(i)||[]))].filter(x=>!lies(x,r));
-  if(autres.length&&!prendre){surMessage(`Table déjà attribuée à ${autres.map(x=>titre(x.nom)).join(', ')}.`,['Les mettre ensemble',()=>mettreEnsemble(id,autres.map(x=>x.id),ids)]);return false}
-  const ops=[...opsTables([r,...r.amis],ids,S),...autres.map(x=>({t:'r',id:x.id,v:{tables:x.propres.filter(i=>!ids.includes(i))}}))];
-  const txt=ids.length?`${nomsDe(r)}, table ${nums(ids,S.parId)}`:`${nomsDe(r)} remis à placer`;
+  const autres=[...new Set(ids.flatMap(i=>S.sur.get(i)||[]))].filter(x=>!lies(x,r)),cote=autres.length>0&&!prendre&&ids.length===1&&partage(S.parId.get(ids[0]),autres,r);
+  if(autres.length&&!prendre&&!cote){surMessage(`Table déjà attribuée à ${autres.map(x=>titre(x.nom)).join(', ')}.`,['Les mettre ensemble',()=>mettreEnsemble(id,autres.map(x=>x.id),ids)]);return false}
+  const ops=[...opsTables([r,...r.amis],ids,S),...(cote?[]:autres).map(x=>({t:'r',id:x.id,v:{tables:x.propres.filter(i=>!ids.includes(i))}}))];
+  const txt=ids.length?`${nomsDe(r)}, table ${nums(ids,S.parId)}${cote?`, à côté de ${groupesDe(autres).map(nomsDe).join(', ')}`:''}`:`${nomsDe(r)} remis à placer`;
   selR=null;sel=[];choix=null;const ok=faire(ops,txt);
   if(ok){const n=salle().aPlacer[0];surMessage(txt,ids.length&&n&&page==='plan'?[`Suivant : ${titre(n.nom)}`,()=>choisirR(n.id,true)]:['Annuler',annuler])}
   rendre(true);return ok;
@@ -388,7 +398,7 @@ const ACTIONS={
   'rep-x'(){espacer('x')},'rep-y'(){espacer('y')},'esp-x'(){espacer('x',+$('p-ecart').value||0)},'esp-y'(){espacer('y',+$('p-ecart').value||0)}};
 $('props').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.r)return choisirR(d.r);if(d.pose)return attribuer(d.pose,[...sel]);if(d.ids)return attribuer(selR,d.ids.split(','));
+  if(d.r)return choisirR(d.r);if(d.pose)return attribuer(d.pose,d.sur?[d.sur]:[...sel]);if(d.a==='nouveauCote')return fiche(null,[d.sur]);if(d.ids)return attribuer(selR,d.ids.split(','));
   if(d.a?.startsWith('al-'))return aligner(d.a.slice(3));
   if(d.a in ACTIONS){const x=ACTIONS[d.a]();if(x===undefined)rendre(true)}
 });
@@ -480,7 +490,7 @@ $('plan').addEventListener('pointermove',e=>{
   const id=e.pointerType==='mouse'&&!geste&&!e.buttons?e.target.closest?.('.t[data-o]')?.dataset.o:null;if(!id)return bulleId&&cacherBulle();
   const b=$('bulle'),c=$('centre').getBoundingClientRect();
   if(id!==bulleId){const S=salle(),t=S.parId.get(id);if(!t)return cacherBulle();const l=S.sur.get(id);bulleId=id;b.hidden=false;
-    b.innerHTML=`<b>Table ${esc(t.num)}</b> <span>${pl(t.s,'place')}</span><br>${l.length?l.map(r=>`${esc(complet(r))}, ${r.pers} pers.${r.arrive?' (arrivé)':r.statut==='attente'?' (à confirmer)':''}`).join('<br>'):'Libre'}`}
+    b.innerHTML=`<b>Table ${esc(t.num)}</b> <span>${pl(t.s,'place')}${l.length&&partage(t,l)&&resteA(t,l)>0?`, encore ${resteA(t,l)} libre${resteA(t,l)>1?'s':''}`:''}</span><br>${l.length?l.map(r=>`${esc(complet(r))}, ${r.pers} pers.${r.arrive?' (arrivé)':r.statut==='attente'?' (à confirmer)':''}`).join('<br>'):'Libre'}`}
   const x=e.clientX-c.left,y=e.clientY-c.top,w=b.offsetWidth,h=b.offsetHeight;b.style.transform=`translate(${Math.round(x+16+w>c.width?x-w-10:x+16)}px,${Math.round(y+20+h>c.height?y-h-10:y+20)}px)`;
 });
 $('plan').addEventListener('pointerleave',cacherBulle);$('plan').addEventListener('pointerdown',cacherBulle);
@@ -566,19 +576,21 @@ function ficheAide(){
   const d=S.actives.find(x=>x.id!==ficheId&&((nom.length>1&&norm(x.nom)===nom&&(!pre||!x.prenom||norm(x.prenom)===pre))||(tel.length>7&&String(x.tel||'').replace(/\D/g,'')===tel)));
   $('f-double').hidden=!d;$('f-double').innerHTML=d?`Déjà une réservation : <b>${esc(complet(d))}</b>, ${pl(d.pers,'personne')}${d.tables.length?', table '+esc(nums(d.tables,S.parId)):''}. <button type="button" data-voir="${esc(d.id)}">Voir sa fiche</button>`:'';
   const moi=S.L.find(x=>x.id===ficheId)||{id:'',amis:[]},total=pers+[...new Set([...moi.amis,...S.L.filter(x=>ficheAvec.has(x.id))])].reduce((a,x)=>a+x.pers,0);
-  const c=pers>0?conseils({id:ficheId||'',avec:moi.avec,pers:total},S):[],ici=norm(g('tables')).replace(/\s/g,''),{ids,non}=lireTables(g('tables'),S.T),cap=ids.reduce((a,i)=>a+S.parId.get(i).s,0),pris=[...new Set(ids.flatMap(i=>S.sur.get(i)))].filter(x=>!lies(x,moi)&&!ficheAvec.has(x.id)),avec=S.L.filter(x=>ficheAvec.has(x.id)&&ids.some(i=>x.tables.includes(i)));
+  const c=pers>0?conseils({id:ficheId||'',avec:moi.avec,pers:total},S):[],ici=norm(g('tables')).replace(/\s/g,''),{ids,non}=lireTables(g('tables'),S.T),tenues=[...new Set(ids.flatMap(i=>S.sur.get(i)))].filter(x=>!lies(x,moi)),cote=aCote(S,ids,tenues,total),cap=cote?resteA(S.parId.get(ids[0]),tenues):ids.reduce((a,i)=>a+S.parId.get(i).s,0),pris=cote?[]:tenues.filter(x=>!ficheAvec.has(x.id)),avec=S.L.filter(x=>ficheAvec.has(x.id)&&ids.some(i=>x.tables.includes(i)));
   const souci=non.length?`Table ${non.join(', ')} introuvable sur le plan.`:pris.length?`Déjà attribuée à ${complet(pris[0])}.`:ids.length&&pers&&cap<total?`${pl(cap,'place')} : il en manque ${total-cap}${total>pers?` pour les ${total} personnes`:''}. Touche une table voisine pour l’ajouter.`:'';
-  $('f-cap').className=souci?'avis':'mut';$('f-cap').textContent=(avec.length?`Ensemble avec ${avec.map(complet).join(', ')}, chacun garde son nom. `:'')+(souci||(ids.length?`${pl(cap,'place')}${pers?' pour '+total:''}.`:''));$('f-cap').hidden=!$('f-cap').textContent;if(pris.length&&!non.length)$('f-cap').insertAdjacentHTML('beforeend',` <button type="button" data-avecpris="${esc(pris.map(x=>x.id).join())}">Les mettre ensemble</button>`);
+  $('f-cap').className=souci?'avis':'mut';$('f-cap').textContent=(avec.length?`Ensemble avec ${avec.map(complet).join(', ')}, chacun garde son nom. `:'')+(souci||(cote?`Table partagée avec ${groupesDe(tenues).map(nomsDe).join(', ')} : ${pl(cap,'place libre','places libres')}${pers?' pour '+total:''}. Chacun garde son nom.`:ids.length?`${pl(cap,'place')}${pers?' pour '+total:''}.`:''));$('f-cap').hidden=!$('f-cap').textContent;if(pris.length&&!non.length)$('f-cap').insertAdjacentHTML('beforeend',` <button type="button" data-avecpris="${esc(pris.map(x=>x.id).join())}">Les mettre ensemble</button>`);
   $('f-choix').textContent=ids.length?`Table ${nums(ids,S.parId)} · ${souci||pl(cap,'place')+(pers?' pour '+pers:'')}`:'Touche une table sur le plan';$('f-res').textContent=page==='plan'||ids.length?$('f-choix').textContent:'Table à choisir maintenant ou plus tard';
   ficheProp=new Set(c.flatMap(x=>x.ids));sel=ids;rendre();
-  $('f-props').innerHTML=!pers?'':c.length?`<span>Libres pour ${total} :</span>`+c.map(x=>{const n=nums(x.ids,S.parId);return`<button type="button" data-prop="${esc(n)}" aria-pressed="${norm(n).replace(/\s/g,'')===ici}">${esc(n)} <small>${x.s} pl.</small></button>`}).join(''):'<span>Aucune table libre de cette taille. Laisse vide pour placer plus tard.</span>';
+  $('f-props').innerHTML=!pers?'':c.length?`<span>Libres pour ${total} :</span>`+c.map(x=>{const n=nums(x.ids,S.parId);return`<button type="button" data-prop="${esc(n)}" aria-pressed="${norm(n).replace(/\s/g,'')===ici}">${esc(n)} <small>${x.avec?`avec ${esc(x.avec)}`:`${x.s} pl.`}</small></button>`}).join(''):'<span>Aucune table libre de cette taille. Laisse vide pour placer plus tard.</span>';
 }
+// La table choisie est une table de 4 où il reste de la place pour cette petite réservation (et on n'a pas demandé à les lier)
+const aCote=(S,ids,tenues,pers)=>ids.length===1&&tenues.length>0&&!tenues.some(x=>ficheAvec.has(x.id))&&partage(S.parId.get(ids[0]),tenues,{pers});
 function valider(encore){
   const g=k=>$('f-'+k).value.trim(),S=salle(),err=t=>{$('f-err').textContent=t;$('f-err').hidden=false},{ids,non}=lireTables(g('tables'),S.T),id=ficheId||nouvelId();
   if(!g('nom'))return err('Il manque le nom.');if(!(+g('pers')>=1))return err('Il manque le nombre de personnes.');
   const enf=Math.max(0,Math.round(+g('enf')||0)),acompte=Math.max(0,Math.round((+g('acompte')||0)*100)/100);if(enf>+g('pers'))return err('Il y a plus d’enfants que de personnes.');
   if(non.length)return err(`Table ${non.join(', ')} introuvable sur le plan.`);
-  const r0=S.L.find(x=>x.id===id),tenues=[...new Set(ids.flatMap(i=>S.sur.get(i)))].filter(x=>!r0||!lies(x,r0)),pris=tenues.filter(x=>!ficheAvec.has(x.id));if(pris.length&&g('statut')!=='annulee')return err(`Table déjà attribuée à ${titre(pris[0].nom)}. Choisis-en une autre, mets-les ensemble ou laisse vide.`);
+  const r0=S.L.find(x=>x.id===id),la=[...new Set(ids.flatMap(i=>S.sur.get(i)))].filter(x=>!r0||!lies(x,r0)),tenues=aCote(S,ids,la,Math.round(+g('pers'))+(r0?.amis||[]).reduce((a,x)=>a+x.pers,0))?[]:la,pris=tenues.filter(x=>!ficheAvec.has(x.id));if(pris.length&&g('statut')!=='annulee')return err(`Table déjà attribuée à ${titre(pris[0].nom)}. Choisis-en une autre, mets-les ensemble ou laisse vide.`);
   const o={nom:g('nom').toUpperCase(),prenom:g('prenom'),pers:Math.round(+g('pers')),enf,tel:g('tel'),telv:$('f-telv').checked,heure:g('heure'),acompte,paie:g('paie'),tags:Object.keys(TAGS).filter(k=>ficheTags.has(k)),prio:Math.max(1,Math.round(+g('prio')||1)),statut:g('statut'),note:g('note'),tables:g('statut')==='annulee'?[]:ids};
   if(!ficheId)o.cree=Date.now();
   const ops=[{t:'r',id,v:o}],annule=o.statut==='annulee',ami=[...(r0?.amis||[])],nv=ids.filter(i=>!tenues.some(x=>x.tables.includes(i)));
